@@ -23,12 +23,12 @@ const GITHUB_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 export const tools = {
   get_project: tool({
     description:
-      "Fetch detailed information about any of Taaqib's portfolio or GitHub projects. Accepts any slug, alias, or title, including 'reva-ai', 'smart-hospital-agent', 'ltts-proctoring-portal', 'mcp-code-review-pipeline', 'stock-forecasting-risk', 'salon-booking-saas', 'predictive-maintenance', 'atlas-ai', 'garageiq', etc.",
+      "Fetch detailed information about any of Taaqib's portfolio or GitHub projects. Accepts any slug, alias, or title, including 'fresh-exp', 'agentic-engine', 'voice-router', 'mcp-code-mode-gateway', 'reva-ai', 'ltts-proctoring-portal', 'mcp-code-review-pipeline', 'stock-forecasting-risk', 'salon-booking-saas', 'garageiq', 'atlas-ai', etc.",
     inputSchema: z.object({
       slug: z
         .string()
         .describe(
-          "Project slug, alias, or title (e.g. 'reva-ai', 'smart-hospital-agent', 'ltts', 'mcp', 'stock', 'salon', 'predictive-maintenance', 'atlas')"
+          "Project slug, alias, or title (e.g. 'fresh-exp', 'voice agent', 'reva-ai', 'ltts', 'mcp', 'stock', 'salon', 'atlas')"
         ),
     }),
     execute: async (params: { slug?: string; project?: string; project_name?: string; name?: string }): Promise<string> => {
@@ -38,20 +38,22 @@ export const tools = {
       }
       const query = rawSlug.toLowerCase().trim().replace(/[-_]/g, " ");
 
-      // 1. Direct match or alias match against featured projects
+      // 1. Direct match or alias match against featured projects. Exact and substring matches win over
+      // the keyword heuristics, so "mcp code review" can't be captured by another project's "mcp" rule.
+      const norm = (p: (typeof projects)[number]) => [p.slug.toLowerCase().replace(/[-_]/g, " "), p.title.toLowerCase()];
       const project = projects.find((p) => {
-        const slugNorm = p.slug.toLowerCase().replace(/[-_]/g, " ");
-        const titleNorm = p.title.toLowerCase();
+        const [slugNorm, titleNorm] = norm(p);
         if (slugNorm === query || titleNorm === query) return true;
         if (p.aliases && p.aliases.some((a) => a.toLowerCase().replace(/[-_]/g, " ") === query)) return true;
-        if (query.includes(slugNorm) || slugNorm.includes(query)) return true;
+        return query.includes(slugNorm) || slugNorm.includes(query);
+      }) ?? projects.find((p) => {
+        const [slugNorm, titleNorm] = norm(p);
         if (query.includes("reva") && (slugNorm.includes("hospital") || titleNorm.includes("reva"))) return true;
         if (query.includes("whatsapp") && (slugNorm.includes("hospital") || titleNorm.includes("whatsapp"))) return true;
         if (query.includes("ltts") && slugNorm.includes("ltts")) return true;
         if (query.includes("mcp") && slugNorm.includes("mcp")) return true;
         if (query.includes("stock") && slugNorm.includes("stock")) return true;
         if (query.includes("salon") && slugNorm.includes("salon")) return true;
-        if ((query.includes("predictive") || query.includes("machinery") || query.includes("turbofan")) && slugNorm.includes("predictive")) return true;
         return false;
       });
 

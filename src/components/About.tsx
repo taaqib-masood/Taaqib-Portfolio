@@ -38,7 +38,7 @@ export function About() {
         </div>
         <div className="lg:col-span-8 p-6 md:p-8 bg-surface-container-low flex flex-col justify-center">
   <p className="text-[16px] leading-[1.5] uppercase font-semibold tracking-widest text-on-surface-variant">
-            {t("AI Engineer · Dubai, UAE")}
+            {t("Forward Deployed Engineer · Dubai, UAE")}
           </p>
         </div>
       </div>
@@ -79,8 +79,8 @@ export function About() {
         >
           <div className="grid grid-cols-2 lg:grid-cols-1 h-full">
             <div className="p-6 md:p-8 border-r lg:border-r-0 lg:border-b border-border flex flex-col justify-center">
-              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={5} suffix="+" /></span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Months @ L&T")}</span>
+              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={96} suffix="%" /></span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Order-agent test pass rate")}</span>
             </div>
             <div className="p-6 md:p-8 border-b lg:border-b border-border flex flex-col justify-center">
               <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={numProjects} /></span>

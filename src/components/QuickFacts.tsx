@@ -6,10 +6,10 @@ import { useT } from "@/components/LocaleProvider";
 
 // The facts recruiters screen on, answered in ten seconds.
 const FACTS = [
-  { label: "Role", value: "AI Engineer · Full-stack" },
+  { label: "Role", value: "Forward Deployed Engineer · AI" },
   { label: "Based", value: "Dubai, UAE" },
   { label: "Work status", value: contact.workStatus },
-  { label: "Availability", value: "Immediately" },
+  { label: "Open to", value: "AI Engineer · FDE roles" },
   { label: "Languages", value: "English · Hindi · Urdu · Tamil (+ Arabic, Malayalam basic)" },
 ];
 

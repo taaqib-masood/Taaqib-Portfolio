@@ -12,10 +12,10 @@ const services = [
     href: "/projects/salon-booking-saas",
   },
   {
-    title: "Admin panels and AI workflows",
-    description: "Manage operations with role-based tools, reliable automation, and AI where it helps.",
-    evidence: "GarageIQ: UAE Garage Intelligence",
-    href: "/projects/garageiq",
+    title: "WhatsApp and AI workflow agents",
+    description: "Agents that take orders and answer customers, with your team approving what matters.",
+    evidence: "Fresh-EXP: WhatsApp Order Agent",
+    href: "/projects/fresh-exp",
   },
 ];
 

@@ -128,18 +128,18 @@ function getContextualFollowUps(text: string, currentMode: InterviewMode): strin
     return [
       "What ML models power your stock market forecasting repo?",
       "How did you build Reva AI's WhatsApp state machine?",
-      "Walk me through your predictive maintenance architecture",
+      "How did you cut Fresh-EXP replies from a minute to ~1 second?",
     ];
   }
   if (currentMode === "recruiter") {
     return [
       "What are your top 3 engineering achievements?",
       "Tell me about your experience with AI Agents and MCP",
-      "Are you available for immediate start in Dubai?",
+      "Are you open to new roles in Dubai?",
     ];
   }
   return [
-    "Tell me about the hardest bug you solved at LTTS",
+    "Tell me about the hardest bug you solved at Buckle Consult",
     "How do you test and evaluate LLM agent outputs?",
     "Show me your GitHub open-source contributions",
   ];

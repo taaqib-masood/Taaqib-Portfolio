@@ -13,11 +13,90 @@ export interface CaseStudy {
 }
 
 export const caseStudies: Record<string, CaseStudy> = {
+  "fresh-exp": {
+    plain: "Customers order on WhatsApp the way they talk. This agent turns those messages into clean purchase orders, asks when something is missing, and leaves the final yes to staff.",
+    problem: "A distributor with ~800 customers and 6,000 products took orders over WhatsApp in informal English and Arabic, by text and voice. The first agent took about a minute to reply, mis-matched products, and could issue an invoice before anyone had checked stock.",
+    built: "A hybrid pipeline: fragment-based extraction that asks the customer for missing quantities instead of guessing, RapidFuzz to map their wording to canonical catalogue IDs, deterministic MCP tools for catalogue, pricing and order creation, and one small LLM call for the reply. Orders land as drafts for customer service to approve.",
+    result: "In internal tests the extraction pass rate rose from ~67% to ~96% (the remaining misses were timeouts), and follow-up replies dropped from ~1 minute to ~1.1 s median and 2.5 s P95.",
+    architecture: [
+      { stage: "WhatsApp", detail: "text + voice, English and Arabic" },
+      { stage: "Extraction", detail: "fragments + missing-field questions" },
+      { stage: "RapidFuzz", detail: "customer wording to item IDs" },
+      { stage: "MCP tools", detail: "catalogue, prices, draft order" },
+      { stage: "Customer service", detail: "stock check + approval" },
+      { stage: "Invoice", detail: "only after approval" },
+    ],
+    decisions: [
+      "Ask, don't guess: a missing quantity becomes a question to the customer, never an invented number.",
+      "The LLM writes the reply; deterministic tools do lookups, matching and maths, which is where the latency and the errors were.",
+      "Purchase order first: the agent never assumes stock or issues an invoice, because the client's stock check is still done by people.",
+      "Account managers can take over any chat, so the agent supports the team instead of replacing it.",
+    ],
+  },
+  "agentic-engine": {
+    plain: "Answers customers' comments on Facebook and Instagram. I fixed it so a question like \"where is my parcel?\" always reaches the tracking workflow, not the FAQ.",
+    problem: "The CrewAI setup ran every task for every comment. About 2–5% of comments were intermittently mis-routed, for example parcel-tracking questions answered from the knowledge base, and every prompt or model change needed a full redeploy.",
+    built: "A classify-first LangGraph graph: a Jev classifier picks one category (tracking, knowledge, magic word and others) and only that specialist runs. A feature-flagged emergency path checks tracking references against a configured list with a regex and answers with one LLM call. Prompts, tool descriptions, models and knowledge sources moved into database config, with secrets in AWS Secrets Manager.",
+    result: "One comment now runs one workflow, which removes the orchestration flaw behind the mis-routes, and most prompt, model and tool changes are a config edit instead of a redeploy. Shipped as a 1,600+ line refactor with automated QA tests, approved for production through the existing CI/CD.",
+    architecture: [
+      { stage: "Comment", detail: "Facebook / Instagram webhook" },
+      { stage: "Regex gate", detail: "flagged exceptions, one LLM call" },
+      { stage: "Jev classifier", detail: "one category per comment" },
+      { stage: "LangGraph", detail: "runs only that specialist" },
+      { stage: "Database config", detail: "prompts, models, tools" },
+      { stage: "Reply", detail: "traced in Langfuse" },
+    ],
+    decisions: [
+      "Fix the orchestration, not the wording: the bug was routing, so rewriting prompts would only have hidden it.",
+      "Routes and prompts are configurable per client instead of hard-coded rules, because comment phrasing is unpredictable.",
+      "Regex decides whether the emergency case applies; the LLM only writes the sentence.",
+      "Debugged against a local MongoDB clone and compared production and development prompts to catch configuration drift without touching live data.",
+    ],
+  },
+  "voice-router": {
+    plain: "A voice assistant that answers \"what time is breakfast?\" straight away and saves the heavy thinking for requests that need it.",
+    problem: "A typical voice agent pushes every utterance, from \"what time is breakfast?\" to \"compare these two packages\", through the same LLM. That spends latency and money on simple requests and gives the model more room to hallucinate.",
+    built: "A lightweight Python router in front of the LLM sends each request to read-only tools, read/write tools, RAG or full reasoning, with a Jev fallback for ambiguous cases and a configurable model per tier. For speech, I benchmarked STT by word error rate on 117 Indian-English speakers and backed it with manual call tests.",
+    result: "Early side-by-side tests against the existing agent (same prompts, tools and base LLM) showed fewer hallucinations and higher accuracy at comparable speed and cost. Next: a shared configuration API so both architectures run on identical settings for the head-to-head.",
+    architecture: [
+      { stage: "Caller", detail: "LiveKit session" },
+      { stage: "Deepgram Nova 3", detail: "speech to text" },
+      { stage: "Python router", detail: "intent, no LLM call" },
+      { stage: "Execution tier", detail: "tools, RAG or reasoning model" },
+      { stage: "Cartesia", detail: "text to speech" },
+      { stage: "Langfuse", detail: "latency per stage" },
+    ],
+    decisions: [
+      "Deterministic routing first and Jev only for ambiguous requests; removing the fallback didn't hurt accuracy in one test, a sign the router already covers common intents.",
+      "Models are configurable per tier, so a reasoning model is only paid for when a request needs one.",
+      "Deepgram Nova 3 beat AssemblyAI and Flux on WER, but WER misses noise and turn-taking, so manual calls decide too.",
+      "A fair comparison needs identical prompts, tools and models, which is why the config API comes before any speed claim.",
+    ],
+  },
+  "mcp-code-mode-gateway": {
+    plain: "Lets an AI assistant use dozens of tools without loading every manual into its memory, and runs the code it writes in a locked box.",
+    problem: "Agents connected to many MCP servers load every tool schema into context, which wastes tokens and muddles tool choice. Letting the model write code instead is efficient but risky: the first executor used new Function() in the same process, and the constructor chain could reach the host's environment and child processes.",
+    built: "A gateway with two tools: search over an aggregated tool catalogue, and execute, which runs model-written JavaScript against chosen tool namespaces. Execution moved to isolated Node child processes (empty environment, permission flags, JSON IPC for tool calls, timeouts), plus a Cloudflare Worker path on real V8 isolates, behind fail-closed bearer auth.",
+    result: "The sandbox escape is closed, and an escape-probe test checks that generated code can't read the host environment or filesystem. One known limit is documented: Node's permission model doesn't block outbound network.",
+    architecture: [
+      { stage: "Agent", detail: "sees only 2 tools" },
+      { stage: "search", detail: "aggregated tool catalogue" },
+      { stage: "execute", detail: "model-written JavaScript" },
+      { stage: "Sandbox", detail: "child process or V8 isolate" },
+      { stage: "Upstream MCP", detail: "tool calls over JSON IPC" },
+    ],
+    decisions: [
+      "Hiding globals is not a sandbox; a process or isolate boundary is.",
+      "Auth fails closed: no token, no tools.",
+      "The escape-probe test stays in the repo, so a regression can't quietly reopen the hole.",
+      "The remaining gap (outbound network) is documented instead of claiming full isolation.",
+    ],
+  },
   garageiq: {
-    plain: "Helps UAE drivers find a garage they can trust. It reads tens of thousands of Google reviews and turns them into simple trust, speed and price scores.",
+    plain: "Helps UAE drivers find a garage they can trust. It reads hundreds of thousands of Google reviews and turns them into simple trust, speed and price scores.",
     problem: "Nearly every garage on Google Maps shows 4.5+ stars, so car owners in the UAE can't tell who is honest, who specialises in their car, or who turns jobs around fast.",
     built: "A search app where you describe the problem in your own words (\"brakes squeaking near Al Quoz\"). AI reads the reviews for every garage and turns them into trust, speed and price scores, brand specialisms and best-for tags.",
-    result: "Live at app.garageiq.ae. It tracks 5,809 garages and 55,000+ reviews, with 4,900+ AI-scored profiles searchable in plain language.",
+    result: "Live at app.garageiq.ae: 900,000+ reviews turned into AI-scored garage profiles, searchable in plain language, with scoring that keeps running when an LLM provider fails.",
     architecture: [
       { stage: "Apify", detail: "Google Maps ingestion, budget-capped runs" },
       { stage: "Python + Celery", detail: "enrichment workers on a schedule" },
@@ -108,24 +187,6 @@ export const caseStudies: Record<string, CaseStudy> = {
       "Working hours and weekends (Friday/Saturday) are set per branch to match UAE norms.",
     ],
   },
-  "predictive-maintenance": {
-    plain: "Predicts when industrial machines will fail from their sensor data, early enough to schedule repairs instead of suffering breakdowns.",
-    problem: "Unplanned machine failures are expensive, and a single model tends to miss either slow wear or sudden faults.",
-    built: "A hybrid of three models (gradient boosting, an LSTM, and a CNN over frequency-domain FFT features) combined by a meta-controller that weights each by its confidence, then quantised with TensorFlow Lite for edge devices.",
-    result: "Remaining-useful-life prediction on NASA's CMAPSS turbofan dataset reached an MAE of 15.31 and an RMSE of 17.22, beating each model on its own.",
-    architecture: [
-      { stage: "Sensor streams", detail: "vibration, thermal, pressure" },
-      { stage: "Features", detail: "time domain + FFT" },
-      { stage: "GBM · LSTM · CNN", detail: "complementary models" },
-      { stage: "Meta-controller", detail: "confidence-weighted blend" },
-      { stage: "TensorFlow Lite", detail: "quantised for edge inference" },
-    ],
-    decisions: [
-      "Time- and frequency-domain models complement each other: the CNN dominates near failure, when high-frequency anomalies appear.",
-      "Weights are set per prediction by model confidence rather than by a fixed average.",
-      "Quantised to TensorFlow Lite so inference runs on the device instead of in the cloud.",
-    ],
-  },
   "smart-hospital-agent": {
     plain: "A WhatsApp receptionist for clinics: patients book, get reminders and pay deposits by chatting, 24/7, while staff see everything on one dashboard.",
     problem: "Clinics run on phone calls and paper registers: after-hours calls go unanswered, patients forget appointments, and no-shows cost revenue.",
@@ -142,24 +203,6 @@ export const caseStudies: Record<string, CaseStudy> = {
       "Booking is a deterministic state machine, not free-form chat, so a patient can never be booked into a slot that doesn't exist.",
       "Tenant isolation is enforced in the database with Row Level Security, not only in application code.",
       "Deposits go out as payment links reconciled by webhook, which discourages no-shows.",
-    ],
-  },
-  "atlas-ai": {
-    plain: "A searchable directory of AI tools with personalised recommendations that explain why each tool was suggested.",
-    problem: "New AI tools launch daily. People need a curated, trustworthy way to compare them, and admins need an audit trail of every catalogue change.",
-    built: "A server-rendered Node.js app with zero dependencies: categorised browsing, filters, favourites, a personal dashboard, explainable recommendations and an admin workflow with a full change-history ledger.",
-    result: "91 curated tools across 13 categories, running on built-in SQLite with an automatic JSON fallback for runtimes that lack it.",
-    architecture: [
-      { stage: "Browser", detail: "server-rendered HTML, no build step" },
-      { stage: "Node.js core", detail: "routing, sessions, CSRF, gzip" },
-      { stage: "Recommender", detail: "explainable rule-based picks" },
-      { stage: "DAO", detail: "one interface, two backends" },
-      { stage: "SQLite / JSON", detail: "node:sqlite with file fallback" },
-    ],
-    decisions: [
-      "Zero runtime dependencies: nothing to patch and no supply-chain risk.",
-      "One DAO over SQLite and JSON, so it deploys even where node:sqlite isn't available.",
-      "Recommendations are rule-based and show their reasons, not a black box.",
     ],
   },
 };

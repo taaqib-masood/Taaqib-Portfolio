@@ -107,9 +107,9 @@ export default async function CaseStudyPage({ params }: Params) {
         </section>
 
         {/* Metrics */}
-        <section aria-label="Key numbers" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-b border-border">
-          {project.metrics.slice(0, 4).map((m, i) => (
-            <p key={i} className="p-6 md:p-8 border-b lg:border-b-0 sm:odd:border-r lg:border-r border-border text-[15px] font-semibold leading-[1.45]">
+        <section aria-label="Key numbers" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-b border-border">
+          {project.metrics.slice(0, 3).map((m, i) => (
+            <p key={i} className="p-6 md:p-8 border-b lg:border-b-0 sm:odd:border-r lg:border-r lg:last:border-r-0 border-border text-[15px] font-semibold leading-[1.45]">
               <span className="block w-2 h-2 bg-primary mb-4" />
               {tr(m)}
             </p>
