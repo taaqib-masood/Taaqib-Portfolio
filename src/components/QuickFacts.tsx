@@ -14,7 +14,6 @@ const FACTS = [
 ];
 
 const CTAS = [
-  { label: "Download CV", href: "/taaqib-masood-cv.pdf", download: true },
   { label: "Email", href: `mailto:${contact.email}` },
   { label: "WhatsApp", href: "https://wa.me/971501330057?text=Hi%20Taaqib%2C%20I%20reviewed%20your%20portfolio.", external: true },
 ];
@@ -34,14 +33,13 @@ export function QuickFacts() {
             </dd>
           </dl>
         ))}
-        <div className="col-span-2 md:col-span-1 lg:col-span-2 grid grid-cols-3 md:grid-cols-1 text-[11px] font-bold uppercase tracking-widest">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2 grid grid-cols-2 md:grid-cols-1 text-[11px] font-bold uppercase tracking-widest">
           {CTAS.map((c, i) => (
             <a
               key={c.label}
               href={c.href}
-              {...(c.download ? { download: true } : {})}
               {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className={`flex items-center justify-between gap-2 px-4 min-h-12 hover:bg-foreground hover:text-background transition-colors ${i < 2 ? "border-r md:border-r-0 md:border-b border-border" : ""} ${i === 0 ? "bg-foreground text-background hover:bg-primary hover:text-foreground" : ""}`}
+              className={`flex items-center justify-between gap-2 px-4 min-h-12 hover:bg-foreground hover:text-background transition-colors ${i < 1 ? "border-r md:border-r-0 md:border-b border-border" : ""} ${i === 0 ? "bg-foreground text-background hover:bg-primary hover:text-foreground" : ""}`}
             >
               {t(c.label)} <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
             </a>

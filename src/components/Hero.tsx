@@ -41,7 +41,6 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Link href="#services" className="inline-flex min-h-12 items-center justify-center bg-foreground px-4 text-[11px] font-bold uppercase tracking-widest text-background hover:bg-primary hover:text-foreground transition-colors">{t("For businesses")}</Link>
             <Link href="#projects" className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("Explore projects")}</Link>
-            <Link href="/taaqib-masood-cv.pdf" download className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("Download CV")}</Link>
           </div>
         </div>
 
