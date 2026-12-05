@@ -47,9 +47,8 @@ export default async function CaseStudyPage({ params }: Params) {
   const tr = (s: string) => translate(locale === "ar" ? ar : null, s);
   const year = project.role.match(/20\d\d/g)?.at(-1);
   const demoLabel = project.demo?.includes("loom.com") ? "Watch demo" : "Open live app";
-  const publicRepo = project.repo !== "https://github.com/taaqib-masood";
   // GarageIQ's product code is private; its public repo is only the marketing site.
-  const repoLabel = project.repo.includes("landing-page") ? "Marketing-site source" : "Source on GitHub";
+  const repoLabel = project.repo?.includes("landing-page") ? "Marketing-site source" : "Source on GitHub";
 
   return (
     <main className="min-h-screen bg-background text-foreground pb-24">
@@ -83,7 +82,7 @@ export default async function CaseStudyPage({ params }: Params) {
               ) : (
                 <p className="flex items-center px-6 md:px-8 min-h-14 border-b border-border text-on-surface-variant">{tr("Demo on request")}</p>
               )}
-              {publicRepo && (
+              {project.repo && (
                 <a href={project.repo} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-6 md:px-8 min-h-14 border-t border-border hover:bg-foreground hover:text-background transition-colors">
                   {tr(repoLabel)} <ArrowUpRight className="h-4 w-4" />
                 </a>

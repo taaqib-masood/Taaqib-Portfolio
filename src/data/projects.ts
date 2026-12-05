@@ -6,7 +6,8 @@ export interface Project {
   stack: string[];
   metrics: string[];
   categories: string[];
-  repo: string;
+  /** null = private code: no link anywhere (not even the GitHub profile). */
+  repo: string | null;
   demo: string | null;
   role: string;
   highlights?: string[];
@@ -121,9 +122,9 @@ export const githubRepos: GithubRepoInfo[] = [
 
 export const projects: Project[] = [
   {
-    slug: "fresh-exp",
-    aliases: ["freshexp", "fresh exp", "whatsapp order agent", "order agent", "buckle", "buckle consult"],
-    title: "Fresh-EXP: WhatsApp Order Agent",
+    slug: "b2b-whatsapp-order-agent",
+    aliases: ["whatsapp order agent", "order agent", "b2b order agent", "b2b whatsapp agent"],
+    title: "B2B WhatsApp Order Agent",
     blurb: "Turns informal WhatsApp orders (text and voice, English and Arabic) into structured draft purchase orders for a distributor with ~800 customers and 6,000 products.",
     stack: ["Python", "MCP", "RapidFuzz", "Structured extraction", "LLM tool-calling", "WhatsApp Cloud API"],
     metrics: [
@@ -138,7 +139,7 @@ export const projects: Project[] = [
       "Purchase-order-first lifecycle: customer service checks stock and approves, account managers can take over any chat",
     ],
     categories: ["AI/LLM"],
-    repo: "https://github.com/taaqib-masood",
+    repo: null,
     demo: null,
     role: "Forward Deployed Engineer at Buckle Consult, 2026 (client work, private)",
   },
@@ -160,7 +161,7 @@ export const projects: Project[] = [
       "Debugged with Langfuse traces, a local MongoDB clone and prod vs dev prompt comparison to catch configuration drift",
     ],
     categories: ["AI/LLM"],
-    repo: "https://github.com/taaqib-masood",
+    repo: null,
     demo: null,
     role: "Forward Deployed Engineer at Buckle Consult, 2026 (client work, private)",
   },
@@ -197,7 +198,7 @@ export const projects: Project[] = [
       "95% multi-face detection at <50ms",
     ],
     categories: ["AI/LLM", "Full-Stack"],
-    repo: "https://github.com/taaqib-masood",
+    repo: null,
     demo: "https://www.loom.com/share/4320e5b3e47940069c2d4f3f0a473708",
     role: "Sole-built end-to-end at L&T Technology Services, Feb–Jun 2026",
   },
@@ -219,7 +220,7 @@ export const projects: Project[] = [
       "Documented limit: Node's permission model does not block outbound network",
     ],
     categories: ["AI/LLM"],
-    repo: "https://github.com/taaqib-masood",
+    repo: null,
     demo: null,
     role: "Personal project, Oct 2026",
   },
@@ -240,7 +241,7 @@ export const projects: Project[] = [
       "Building a shared configuration API so the old and new architectures run on identical prompts, tools and models for the head-to-head",
     ],
     categories: ["AI/LLM"],
-    repo: "https://github.com/taaqib-masood",
+    repo: null,
     demo: null,
     role: "Forward Deployed Engineer at Buckle Consult, 2026 (client work, private)",
   },
@@ -255,7 +256,7 @@ export const projects: Project[] = [
       "Review posted as GitHub PR comment in <10 seconds",
     ],
     categories: ["AI/LLM"],
-    repo: "https://github.com/taaqib-masood",
+    repo: null,
     demo: null,
     role: "Built at L&T Technology Services, Apr–Jun 2026",
   },

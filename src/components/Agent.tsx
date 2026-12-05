@@ -128,7 +128,7 @@ function getContextualFollowUps(text: string, currentMode: InterviewMode): strin
     return [
       "What ML models power your stock market forecasting repo?",
       "How did you build Reva AI's WhatsApp state machine?",
-      "How did you cut Fresh-EXP replies from a minute to ~1 second?",
+      "How did you cut the order agent's replies from a minute to ~1 second?",
     ];
   }
   if (currentMode === "recruiter") {

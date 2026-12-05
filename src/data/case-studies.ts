@@ -13,7 +13,7 @@ export interface CaseStudy {
 }
 
 export const caseStudies: Record<string, CaseStudy> = {
-  "fresh-exp": {
+  "b2b-whatsapp-order-agent": {
     plain: "Customers order on WhatsApp the way they talk. This agent turns those messages into clean purchase orders, asks when something is missing, and leaves the final yes to staff.",
     problem: "A distributor with ~800 customers and 6,000 products took orders over WhatsApp in informal English and Arabic, by text and voice. The first agent took about a minute to reply, mis-matched products, and could issue an invoice before anyone had checked stock.",
     built: "A hybrid pipeline: fragment-based extraction that asks the customer for missing quantities instead of guessing, RapidFuzz to map their wording to canonical catalogue IDs, deterministic MCP tools for catalogue, pricing and order creation, and one small LLM call for the reply. Orders land as drafts for customer service to approve.",

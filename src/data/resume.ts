@@ -22,9 +22,9 @@ export const experience = [
     location: "Dubai, UAE",
     period: "Jul 2026 – Present",
     bullets: [
-      "Fresh-EXP, accuracy: customers order on WhatsApp in informal English and Arabic, by text and voice. Fragment-based extraction asks for missing quantities instead of guessing, and RapidFuzz maps their wording to a 6,000-product catalogue: ~67% → ~96% pass rate in internal tests.",
-      "Fresh-EXP, speed: the first build took ~1 minute to reply. I moved catalogue lookup, matching and business rules into deterministic MCP tools and kept the LLM to short replies: ~1.1 s median, 2.5 s P95 on follow-up turns in tests.",
-      "Fresh-EXP, control: the first workflow could issue invoices too early. I made it purchase-order first: the agent never assumes stock, customer service validates and approves, and account managers can take over any chat.",
+      "Order agent, accuracy: customers order on WhatsApp in informal English and Arabic, by text and voice. Fragment-based extraction asks for missing quantities instead of guessing, and RapidFuzz maps their wording to a 6,000-product catalogue: ~67% → ~96% pass rate in internal tests.",
+      "Order agent, speed: the first build took ~1 minute to reply. I moved catalogue lookup, matching and business rules into deterministic MCP tools and kept the LLM to short replies: ~1.1 s median, 2.5 s P95 on follow-up turns in tests.",
+      "Order agent, control: the first workflow could issue invoices too early. I made it purchase-order first: the agent never assumes stock, customer service validates and approves, and account managers can take over any chat.",
       "Agentic Engine, routing: ~2–5% of Facebook/Instagram comments hit the wrong workflow (parcel questions answered from the knowledge base). I replaced run-every-task CrewAI with a classify-first LangGraph router (Jev classifier) that runs only the one relevant specialist.",
       "Agentic Engine, production: a feature-flagged regex fast path answers known tracking exceptions with one LLM call, and prompts, models and tools moved into database config with AWS Secrets Manager, so most changes skip a redeploy. 1,600+ line refactor, approved for production.",
       "Voice agent: instead of one expensive LLM for every utterance, my LiveKit agent's Python router sends each request to read-only tools, read/write tools, RAG or full reasoning. Early tests: fewer hallucinations at similar speed and cost. STT picked by a WER benchmark on 117 speakers."

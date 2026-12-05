@@ -104,7 +104,7 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
       <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4" style={{ transformStyle: "preserve-3d" }}>
         <AnimatePresence mode="popLayout">
           {filteredProjects.map((project, idx) => {
-            const isFeature = ["fresh-exp", "agentic-engine", "garageiq", "ltts-proctoring-portal", "mcp-code-mode-gateway"].includes(project.slug);
+            const isFeature = ["b2b-whatsapp-order-agent", "agentic-engine", "garageiq", "ltts-proctoring-portal", "mcp-code-mode-gateway"].includes(project.slug);
             const matchesSkill = activeSkill ? project.stack.includes(activeSkill) : true;
             const isFaded = activeSkill && !matchesSkill;
             

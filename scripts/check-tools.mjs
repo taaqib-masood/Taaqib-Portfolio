@@ -14,7 +14,8 @@ const slugOf = async (q) => JSON.parse(await tools.get_project.execute({ slug: q
 const cases = {
   "mcp code review": "mcp-code-review-pipeline",
   "mcp gateway": "mcp-code-mode-gateway",
-  "fresh exp": "fresh-exp",
+  "order agent": "b2b-whatsapp-order-agent",
+  "whatsapp order agent": "b2b-whatsapp-order-agent",
   "voice agent": "voice-router",
   "agentic-engine": "agentic-engine",
   reva: "smart-hospital-agent",

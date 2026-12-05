@@ -14,8 +14,8 @@ const services = [
   {
     title: "WhatsApp and AI workflow agents",
     description: "Agents that take orders and answer customers, with your team approving what matters.",
-    evidence: "Fresh-EXP: WhatsApp Order Agent",
-    href: "/projects/fresh-exp",
+    evidence: "B2B WhatsApp Order Agent",
+    href: "/projects/b2b-whatsapp-order-agent",
   },
 ];
 
