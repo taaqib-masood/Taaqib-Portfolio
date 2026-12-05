@@ -14,6 +14,7 @@ import { AgentTrace } from "@/components/AgentTrace";
 import { getToolTelemetry, measureRequest, type AgentMetrics } from "@/lib/agent-telemetry";
 import { useLocale, useT } from "@/components/LocaleProvider";
 import { contact } from "@/data/resume";
+import { projects } from "@/data/projects";
 import { toTranscriptMessages } from "@/lib/transcript";
 
 export type InterviewMode = "general" | "architecture" | "star" | "recruiter";
@@ -414,7 +415,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                 <li className="flex items-start gap-2.5">
                   <span className="w-1.5 h-1.5 bg-emerald-400 mt-1.5 flex-shrink-0" />
                   <span>
-                    Context: <strong className="text-surface">In-Prompt Portfolio Context</strong> (all 6 projects & 10 repos)
+                    Context: <strong className="text-surface">In-Prompt Portfolio Context</strong> (all {projects.length} projects, CV and public repos)
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -445,7 +446,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
 
             <div className="mt-6 pt-6 border-t border-surface/20">
               <div className="p-3 border border-surface/15 bg-surface/5 text-[11px] text-surface/60 font-mono leading-relaxed">
-                <span className="text-surface font-bold">📍 Dubai, UAE:</span> Immediate availability, valid UAE & Indian driving licenses. Open to AI Engineer / Agent / Full-Stack roles.
+                <span className="text-surface font-bold">📍 Dubai, UAE:</span> Forward Deployed Engineer at Buckle Consult, UAE resident. Open to AI Engineer / FDE roles.
               </div>
             </div>
           </div>
