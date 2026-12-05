@@ -48,8 +48,9 @@ async function repos(): Promise<GithubFeed["repos"]> {
 
 const LEVELS: Record<string, 0 | 1 | 2 | 3 | 4> = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
 
-// With the owner's token, GitHub's own calendar counts private-repo work too (as bare numbers,
-// never repo names), so the total matches the profile page. Without one, fall back to the public scraper.
+// GitHub includes private contribution totals only when this token has read:user and the owner
+// shares private contribution counts. This query returns calendar aggregates, never repo names.
+// Without a usable token, fall back to the public contribution source.
 async function contributionsFromGraphql(token: string): Promise<GithubFeed["contributions"]> {
   const res = await fetch("https://api.github.com/graphql", {
     method: "POST",

@@ -115,6 +115,10 @@ export function GithubGraph() {
   }, []);
 
   const activeDays = contributions?.days.filter((d) => d.count > 0).length ?? 0;
+  const latestContributionDate = contributions?.days.reduce<string | null>(
+    (latest, day) => day.count > 0 && (!latest || day.date > latest) ? day.date : latest,
+    null
+  ) ?? null;
 
   const filteredRepos = useMemo(() => {
     if (selectedCategory === "ALL") return repos;
@@ -221,9 +225,17 @@ export function GithubGraph() {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          <span>{t("LIVE FROM GITHUB · REFRESHED HOURLY")}</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-on-surface-variant">
+          {latestContributionDate && (
+            <span>
+              <strong className="text-foreground">{t("LATEST ACTIVITY:")}</strong>{" "}
+              <time dateTime={latestContributionDate} dir="ltr">{latestContributionDate}</time>
+            </span>
+          )}
+          <span className="inline-flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span>{t("LIVE FROM GITHUB · CDN CACHE 6H")}</span>
+          </span>
         </div>
       </div>
 
