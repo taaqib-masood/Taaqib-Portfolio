@@ -282,6 +282,8 @@ export const ar: Record<string, string> = {
   "Live feed": "بث مباشر",
   "contributions / yr": "مساهمة / سنة",
   "ANNUAL TELEMETRY:": "النشاط السنوي:",
+  "LATEST ACTIVITY:": "أحدث نشاط:",
+  "LIVE FROM GITHUB · CDN CACHE 6H": "مباشرة من GITHUB · تخزين CDN لمدة 6 ساعات",
   "Loading live data from GitHub.": "جارٍ تحميل البيانات المباشرة من GitHub.",
   "contributions across": "مساهمة عبر",
   "active days. Hover any block to inspect.": "يوماً نشطاً. مرّر فوق أي مربع للتفاصيل.",
