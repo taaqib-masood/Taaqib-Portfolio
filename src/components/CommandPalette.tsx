@@ -10,7 +10,6 @@ import {
   Briefcase, 
   Code2, 
   Terminal, 
-  FileText, 
   Sparkles
 } from "lucide-react";
 
@@ -90,7 +89,6 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
               <Command.Separator className="my-2 h-px bg-border" />
 
               <Command.Group heading="Links" className="text-[10px] uppercase font-bold tracking-widest text-outline px-2 py-3">
-                <Item onSelect={() => runCommand(() => window.open("/taaqib-masood-cv.pdf", "_blank"))} icon={<FileText />} label="Download CV" />
                 <Item onSelect={() => runCommand(() => window.open("https://github.com/taaqib-masood", "_blank"))} icon={<GithubIcon />} label="View GitHub" />
               </Command.Group>
             </Command.List>

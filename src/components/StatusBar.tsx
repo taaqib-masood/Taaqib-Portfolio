@@ -40,7 +40,7 @@ export function StatusBar({ metrics }: { metrics?: AgentMetrics | null }) {
             {" · "}{(metrics.elapsedMs / 1000).toFixed(1)}s
             {metrics.tokensPerSecond !== null && <> · AVG {metrics.tokensPerSecond.toFixed(1)} tok/s</>}
           </span>
-        ) : <span>{t("STATUS: AVAILABLE FOR AI ENGINEERING ROLES")}</span>}
+        ) : <span>{t("STATUS: OPEN TO AI ENGINEER & FDE ROLES")}</span>}
       </div>
 
       {/* Right side */}

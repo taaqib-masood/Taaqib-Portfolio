@@ -47,9 +47,8 @@ export default async function CaseStudyPage({ params }: Params) {
   const tr = (s: string) => translate(locale === "ar" ? ar : null, s);
   const year = project.role.match(/20\d\d/g)?.at(-1);
   const demoLabel = project.demo?.includes("loom.com") ? "Watch demo" : "Open live app";
-  const publicRepo = project.repo !== "https://github.com/taaqib-masood";
   // GarageIQ's product code is private; its public repo is only the marketing site.
-  const repoLabel = project.repo.includes("landing-page") ? "Marketing-site source" : "Source on GitHub";
+  const repoLabel = project.repo?.includes("landing-page") ? "Marketing-site source" : "Source on GitHub";
 
   return (
     <main className="min-h-screen bg-background text-foreground pb-24">
@@ -83,7 +82,7 @@ export default async function CaseStudyPage({ params }: Params) {
               ) : (
                 <p className="flex items-center px-6 md:px-8 min-h-14 border-b border-border text-on-surface-variant">{tr("Demo on request")}</p>
               )}
-              {publicRepo && (
+              {project.repo && (
                 <a href={project.repo} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-6 md:px-8 min-h-14 border-t border-border hover:bg-foreground hover:text-background transition-colors">
                   {tr(repoLabel)} <ArrowUpRight className="h-4 w-4" />
                 </a>
@@ -107,9 +106,9 @@ export default async function CaseStudyPage({ params }: Params) {
         </section>
 
         {/* Metrics */}
-        <section aria-label="Key numbers" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-b border-border">
-          {project.metrics.slice(0, 4).map((m, i) => (
-            <p key={i} className="p-6 md:p-8 border-b lg:border-b-0 sm:odd:border-r lg:border-r border-border text-[15px] font-semibold leading-[1.45]">
+        <section aria-label="Key numbers" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-b border-border">
+          {project.metrics.slice(0, 3).map((m, i) => (
+            <p key={i} className="p-6 md:p-8 border-b lg:border-b-0 sm:odd:border-r lg:border-r lg:last:border-r-0 border-border text-[15px] font-semibold leading-[1.45]">
               <span className="block w-2 h-2 bg-primary mb-4" />
               {tr(m)}
             </p>
@@ -165,16 +164,13 @@ export default async function CaseStudyPage({ params }: Params) {
         </TechDetails>
 
         {/* Next steps for the reader */}
-        <footer className="grid grid-cols-1 md:grid-cols-3">
+        <footer className="grid grid-cols-1 md:grid-cols-2">
           <Link href="/#projects" className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-border text-[14px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">
             {tr("← All projects")}
           </Link>
-          <Link href="/#contact" className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-border text-[14px] font-bold uppercase tracking-widest bg-primary hover:bg-foreground hover:text-background transition-colors flex justify-between">
+          <Link href="/#contact" className="p-6 md:p-8 text-[14px] font-bold uppercase tracking-widest bg-primary hover:bg-foreground hover:text-background transition-colors flex justify-between">
             {tr("Talk to Taaqib")} <ArrowUpRight className="h-5 w-5" />
           </Link>
-          <a href="/taaqib-masood-cv.pdf" download className="p-6 md:p-8 text-[14px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors flex items-center justify-between">
-            {tr("Download CV")} <ArrowUpRight className="h-5 w-5" />
-          </a>
         </footer>
       </article>
     </main>

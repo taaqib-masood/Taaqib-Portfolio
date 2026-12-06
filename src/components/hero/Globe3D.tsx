@@ -16,7 +16,7 @@ const DUBAI = { lat: 25.2, lon: 55.3 };
 // Real places from the CV. `link` points at the section that tells the rest of the story.
 const PLACES = [
   { id: "dxb", lat: DUBAI.lat, lon: DUBAI.lon, name: "Dubai, UAE", dx: -126, dy: -26,
-    lines: ["Home base · UAE resident, no sponsorship needed", "GEMS Our Own Indian School · 2020–2022", "Available immediately"], link: { label: "Contact", href: "#contact" } },
+    lines: ["Forward Deployed Engineer · Buckle Consult · Jul 2026–now", "UAE resident, no sponsorship needed", "GEMS Our Own Indian School · 2020–2022"], link: { label: "Experience", href: "#experience" } },
   { id: "vit", lat: 12.92, lon: 79.13, name: "Vellore, India", dx: 0, dy: 10,
     lines: ["B.Tech Computer Science, Bioinformatics", "VIT University · 2022–2026 · CGPA 7.1"], link: { label: "Education", href: "#experience" } },
   { id: "maa", lat: 13.08, lon: 80.27, name: "Chennai, India", dx: 0, dy: -8,
@@ -28,7 +28,7 @@ type PlaceId = (typeof PLACES)[number]["id"];
 const JOURNEY: { from: PlaceId; to: PlaceId; text: string }[] = [
   { from: "dxb", to: "vit", text: "2022 · DUBAI → VELLORE · B.TECH AT VIT" },
   { from: "vit", to: "maa", text: "2026 · VELLORE → CHENNAI · INTERN AT L&T" },
-  { from: "maa", to: "dxb", text: "2026 · CHENNAI → DUBAI · AVAILABLE NOW" },
+  { from: "maa", to: "dxb", text: "2026 · CHENNAI → DUBAI · FDE AT BUCKLE CONSULT" },
 ];
 const LEG = 1.6; // seconds per leg
 

@@ -1,33 +1,45 @@
 export const aboutParagraphs = [
-  "AI engineer who builds systems where the model isn't the demo, it's the infrastructure. I work at the layer where LLMs stop being a chatbot widget and start making decisions inside a real product: agentic tool-calling systems that don't hallucinate their way into bad actions, real-time pipelines that fuse computer vision with language reasoning, and multi-source AI agents that pull context from wherever the truth actually lives before generating an answer.",
-  "I care about the unglamorous part of AI engineering: making sure the agent calls the right tool, the RAG pipeline retrieves the right context, and the system fails safely when it isn't sure. Full-stack (Python, TypeScript, Node.js, cloud infra) is the toolkit; getting AI to behave reliably in production is the actual job. Based in Dubai, UAE. Open to AI Engineering and AI-integrated full-stack roles."
+  "Forward Deployed Engineer who makes AI dependable for real businesses. I sit with the client, find where an LLM genuinely helps, then ship the agent, the tools and the guardrails around it.",
+  "AI where it helps; plain code and human sign-off where accuracy matters. That is how a WhatsApp order agent went from ~67% to ~96% correct in internal tests. Python and TypeScript, based in Dubai, open to AI Engineer and FDE roles."
 ];
 
+// Chip names match project `stack` entries exactly: clicking a skill highlights the projects that use it.
 export const skills = {
-  "Languages": ["TypeScript", "JavaScript (ES6+)", "Python", "SQL", "HTML5", "CSS3"],
-  "Frontend": ["Next.js (App Router)", "React", "Angular 18/19 (standalone components, RxJS)", "Tailwind CSS (RTL)", "Framer Motion", "three.js / React Three Fiber", "Angular Material", "Zustand", "TanStack Query", "Vite"],
-  "Backend": ["Node.js", "NestJS", "Express.js", "REST APIs", "Socket.io", "JWT auth", "bcrypt", "Multer", "Better Auth", "BullMQ", "Celery"],
-  "Databases": ["PostgreSQL (Supabase)", "PostGIS", "pgvector", "Prisma", "MongoDB / Mongoose ODM", "Redis", "SQLite"],
-  "AI / LLMs": ["Anthropic Claude", "Groq (LLaMA 3.1 / 3.3, GPT-OSS, Qwen3)", "Gemini 2.0 Flash", "Vercel AI SDK", "prompt engineering", "function-calling agents", "RAG", "MCP tooling", "WhatsApp Business API", "MediaPipe", "LiveKit (WebRTC)", "Deepgram Nova-2"],
-  "ML & Data": ["LightGBM", "ARIMA", "LSTM", "scikit-learn", "SHAP", "FinBERT", "MLflow", "TensorFlow Lite", "Pandas", "NumPy"],
-  "Cloud & DevOps": ["Docker", "Kubernetes", "Terraform", "Nginx", "Vercel", "Render", "Cloudinary", "GitHub Actions (CI/CD)", "Azure (Cosmos DB, App Service, Blob Storage, OpenAI)"],
-  "Testing & Tools": ["Playwright", "Jest", "Supertest", "Git / GitHub", "Postman", "VS Code", "Cursor", "Supabase", "Apify", "Stripe", "Razorpay", "Meta WhatsApp Cloud API", "Zerodha Kite Connect", "Telegram Bot API"]
+  "Languages": ["Python", "TypeScript", "JavaScript", "SQL"],
+  "AI & Agents": ["LangGraph", "CrewAI", "MCP", "LLM tool-calling", "RAG", "Intent routing", "Structured extraction", "RapidFuzz"],
+  "LLMs": ["Claude", "Gemini", "Groq", "Llama 3.3"],
+  "Voice & Messaging": ["LiveKit", "Deepgram", "Cartesia", "WhatsApp Cloud API", "Twilio", "Webhooks"],
+  "Evaluation & Observability": ["Langfuse", "MLflow", "WER benchmarking", "P95 latency", "Postman", "Regression tests"],
+  "Full-Stack": ["Node.js", "NestJS", "Next.js", "Angular 19", "React", "Express", "Tailwind CSS (RTL)", "BullMQ"],
+  "Data & ML": ["MongoDB", "PostgreSQL", "PostGIS", "Supabase", "Redis", "LightGBM", "SHAP", "FinBERT"],
+  "Cloud & Security": ["AWS Secrets Manager", "Azure", "Docker", "Kubernetes", "Terraform", "GitHub Actions", "Cloudflare Workers", "Vercel"]
 };
 
 export const experience = [
+  {
+    role: "Forward Deployed Engineer",
+    company: "Buckle Consult",
+    location: "Dubai, UAE",
+    period: "Jul 2026 – Present",
+    bullets: [
+      "Order agent, accuracy: customers order on WhatsApp in informal English and Arabic, by text and voice. Fragment-based extraction asks for missing quantities instead of guessing, and RapidFuzz maps their wording to a 6,000-product catalogue: ~67% → ~96% pass rate in internal tests.",
+      "Order agent, speed: the first build took ~1 minute to reply. I moved catalogue lookup, matching and business rules into deterministic MCP tools and kept the LLM to short replies: ~1.1 s median, 2.5 s P95 on follow-up turns in tests.",
+      "Order agent, control: the first workflow could issue invoices too early. I made it purchase-order first: the agent never assumes stock, customer service validates and approves, and account managers can take over any chat.",
+      "Agentic Engine, routing: ~2–5% of Facebook/Instagram comments hit the wrong workflow (parcel questions answered from the knowledge base). I replaced run-every-task CrewAI with a classify-first LangGraph router (Jev classifier) that runs only the one relevant specialist.",
+      "Agentic Engine, production: a feature-flagged regex fast path answers known tracking exceptions with one LLM call, and prompts, models and tools moved into database config with AWS Secrets Manager, so most changes skip a redeploy. 1,600+ line refactor, approved for production.",
+      "Voice agent: instead of one expensive LLM for every utterance, my LiveKit agent's Python router sends each request to read-only tools, read/write tools, RAG or full reasoning. Early tests: fewer hallucinations at similar speed and cost. STT picked by a WER benchmark on 117 speakers."
+    ]
+  },
   {
     role: "Full Stack Developer Intern",
     company: "L&T Technology Services (LTTS)",
     location: "Chennai, India",
     period: "Feb 2026 – Jun 2026",
     bullets: [
-      "Delivered a production proctored assessment and recruitment platform, built solo (Angular 19 + Node.js + MongoDB Atlas), now used internally by LTTS recruiters, with zero-downtime CI/CD via GitHub Actions on Render across Agile sprints; eliminated manual screening by an estimated 95% via bulk CV upload, ATS scoring with auto-fix, weighted candidate-JD matching, and a 360° evaluation dashboard.",
-      "Shipped LIPM (Live Interview Proctoring & Mentoring): a full live video interview platform on LiveKit (WebRTC) with Deepgram Nova-2 real-time transcription, a 15-second AI Whisper Coach loop feeding interviewers live follow-up prompts, and a post-session hiring report (Groq llama-3.3-70b) with red-flag extraction; built a transcript-only speech-analytics engine deriving filler-word rate, pace (WPM), pause patterns, and a composite 0–100 confidence score, no audio signal processing required.",
-      "Embedded LTTS Copilot: a tool-calling LLM agent (Groq llama-3.3-70b-versatile) as a floating admin chatbot with a scoped function-calling registry (active JD list, test pass rates, interview windows, resume analysis via PDF extraction); deliberately prompt-engineered tool-trigger constraints to eliminate hallucinated calls.",
-      "Achieved 90% gaze and 95% multiple-face detection accuracy at <50ms latency by integrating MediaPipe Face Landmarker (solvePnP head-pose) and face-api.js; improved proctoring fairness post-launch by removing false-positive-heavy detectors (COCO-SSD, blink-rate, ambient-light) and retaining 8 high-signal violation types with a 3-strike cooldown and auto-submit at threshold.",
-      "Unblocked the team's path to enterprise scale by designing an MCP-based AI code-review pipeline: Python connectors for GitHub, GitLab, Jira, Confluence, and Jama feed Claude-powered cross-referenced reviews; live demo caught 5 critical security issues (RCE via eval(), 4 SQL injection vectors, MD5 hashing) and 6 AC failures pre-merge in under 10 seconds.",
-      "Gave management a clear scaling path by driving a cloud-migration plan from free tier to Azure (Cosmos DB MongoDB API, App Service, Blob Storage, Azure OpenAI); delivered an access checklist and migration runbook adopted by the team.",
-      "Unblocked production repeatedly by diagnosing root-cause issues across the stack: bcrypt/bcryptjs auth conflict, Mongoose embedded-vs-referenced schema mismatch, JWT payload corruption, Angular 19 standalone-component conflicts, and CORS/env-var misconfiguration on Render."
+      "Built solo a proctored assessment and recruitment platform (Angular 19, Node.js, MongoDB) now used by LTTS recruiters: bulk CV upload, ATS scoring and candidate-to-JD matching cut manual screening by an estimated 95%.",
+      "Replaced Zoom and manual notes with one browser tab: LiveKit interviews, Deepgram transcription, a 15-second AI coaching loop that suggests follow-up questions, and an auto-generated hiring report with red flags.",
+      "Proctoring at 90% gaze and 95% multi-face accuracy under 50 ms (MediaPipe, face-api.js) after cutting false-positive-heavy detectors; an admin Copilot whose scoped tool registry stopped hallucinated tool calls.",
+      "Designed an MCP code-review pipeline (GitHub, GitLab, Jira, Confluence, Jama → Claude) that caught 5 critical security issues and 6 acceptance-criteria failures pre-merge in under 10 seconds; wrote the Azure migration runbook the team adopted."
     ]
   }
 ];
@@ -59,7 +71,7 @@ export const contact = {
   linkedin: "https://www.linkedin.com/in/taaqib-masood",
   github: "https://github.com/taaqib-masood",
   liveDemo: "https://stocks-proj.netlify.app",
-  residency: "Dubai, UAE · UAE resident, no visa sponsorship needed · Available immediately",
+  residency: "Dubai, UAE · UAE resident, no visa sponsorship needed · Open to AI Engineer / FDE roles",
   workStatus: "UAE resident · no sponsorship needed",
   licenses: "UAE (Dubai) and India driving license"
 };
