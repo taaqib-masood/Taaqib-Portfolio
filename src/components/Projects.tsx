@@ -1,53 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { projects, Project } from "@/data/projects";
 import { ParallaxNumber } from "@/components/ParallaxNumber";
 import { VerticalLine } from "@/components/VerticalLine";
-import Link from "next/link";
 import { TokenText } from "@/components/TokenText";
 import { caseStudies } from "@/data/case-studies";
 import { useAudience } from "@/lib/audience";
 import { EmbeddingSection, projectYear } from "@/components/projects/EmbeddingSection";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { ExternalLink, Terminal, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useT } from "@/components/LocaleProvider";
-
-const GithubIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-);
 
 const categories = ["All", "AI/LLM", "Full-Stack", "ML"];
 
-function getMetricTooltip(metric: string): string | null {
-  if (metric.includes("gaze-tracking")) return "MediaPipe Face Landmarker + solvePnP head-pose";
-  if (metric.includes("multi-face detection")) return "face-api.js with COCO-SSD fallbacks";
-  if (metric.includes("security issues")) return "Static analysis via Claude MCP agent cross-referencing Jama specs";
-  if (metric.includes("risk rules")) return "Real-time portfolio delta tracking and regime-switching gates";
-  if (metric.includes("UAE VAT-compliant payments")) return "Stripe Connect + Square POS API integration";
-  return null;
-}
+const loadProjectDialog = () => import("@/components/projects/ProjectDialog");
+const ProjectDialog = dynamic(() => loadProjectDialog().then((m) => m.ProjectDialog), { ssr: false });
 
 export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: string) => void, activeSkill?: string | null }) {
   const t = useT();
   const [activeFilter, setActiveFilter] = useState("All");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const dialogTitleRef = useRef<HTMLHeadingElement>(null);
+  // Mounted on the first open and kept afterwards, so closing still animates.
+  const [dialogUsed, setDialogUsed] = useState(false);
+  const openProject = (p: Project) => { setSelectedProject(p); setDialogUsed(true); };
   const plain = useAudience() === "plain";
   const describe = (p: Project) => t((plain && caseStudies[p.slug]?.plain) || p.blurb);
-
-  useEffect(() => {
-    if (!selectedProject) return;
-    const frame = requestAnimationFrame(() => dialogTitleRef.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [selectedProject]);
 
   const filteredProjects = projects.filter((project) =>
     activeFilter === "All"
@@ -100,7 +79,7 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
       />
 
       {/* Grid: flat so type stays pixel-sharp; depth only on hover. Wide cards + 2x2 GarageIQ + the 3-wide terminal fill 5 full rows of 4. */}
-      <div style={{ perspective: "1200px" }}>
+      <div id="project-grid" className="scroll-mt-16" style={{ perspective: "1200px" }} onPointerEnter={loadProjectDialog} onFocusCapture={loadProjectDialog}>
       <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4" style={{ transformStyle: "preserve-3d" }}>
         <AnimatePresence mode="popLayout">
           {filteredProjects.map((project, idx) => {
@@ -116,7 +95,7 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.4, ease: [0.83, 0, 0.17, 1], delay: idx * 0.05 }}
                 key={project.slug}
-                onClick={() => { if (!isFaded) setSelectedProject(project); }}
+                onClick={() => { if (!isFaded) openProject(project); }}
                 style={{ transformStyle: "preserve-3d", willChange: "transform", transition: "transform 0.5s cubic-bezier(0.83, 0, 0.17, 1)" }}
                 className={`group cursor-pointer relative border-b md:border-r border-border p-6 md:p-8 flex flex-col justify-between gap-6 md:min-h-[300px] overflow-hidden hover:translate-z-[40px] hover:[transform:translateZ(40px)_rotateX(0deg)_rotateZ(0deg)] ${
                   isFeature ? "md:col-span-2" : "col-span-1"
@@ -129,7 +108,7 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                      e.preventDefault();
-                     setSelectedProject(project);
+                     openProject(project);
                   }
                 }}
               >
@@ -203,11 +182,11 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
               <div>
                 <div className="h-px w-full bg-surface/20 mb-4" />
                 <p className="text-[14px] leading-[1.5] mb-4 text-surface/80 drop-shadow-sm">
-                  {t("Interface directly with the TAAQIB system. Query tech stacks, availability, and neural paradigms.")}
+                  {t("Ask my AI about any project, decision or role fit. It answers from my real CV.")}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <span className="px-2 py-1 border border-surface/20 text-surface text-[10px] uppercase font-semibold tracking-wider">
-                    {t("SYSTEM")}
+                    {t("LIVE")}
                   </span>
                 </div>
               </div>
@@ -217,89 +196,9 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
       </motion.div>
       </div>
 
-      <Dialog open={!!selectedProject} onOpenChange={(open) => !open && setSelectedProject(null)}>
-        <DialogContent className="max-w-5xl w-[95vw] bg-surface border border-border p-0 rounded-none gap-0 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
-          {selectedProject && (
-            <>
-              <div className="p-8 border-b border-border bg-surface">
-                <DialogHeader>
-                  <DialogTitle ref={dialogTitleRef} tabIndex={-1} className="text-[32px] md:text-[48px] font-bold uppercase tracking-[-0.03em] leading-[1] mb-4 text-foreground">
-                    {t(selectedProject.title)}
-                  </DialogTitle>
-                  <DialogDescription className="text-[16px] md:text-[18px] leading-[1.5] text-foreground/80 max-w-2xl">
-                    {describe(selectedProject)}
-                  </DialogDescription>
-                </DialogHeader>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2">
-                <div className="p-8 border-b md:border-b-0 md:border-r border-border">
-                  <h4 className="text-[12px] font-semibold uppercase tracking-[0.02em] mb-6">{t("Key Metrics & Outcomes")}</h4>
-                  <ul className="space-y-4">
-                    {selectedProject.metrics.map((metric, i) => {
-                      const tooltip = getMetricTooltip(metric);
-                      return (
-                        <li key={i} className="text-[14px] leading-[1.5] flex items-start gap-3 relative group/tooltip">
-                          <span className="w-1.5 h-1.5 bg-foreground mt-1.5 flex-shrink-0" />
-                          <span className={tooltip ? "border-b border-dotted border-white cursor-help" : ""}>
-                            {t(metric)}
-                          </span>
-                          {tooltip && (
-                            <div className="absolute left-0 bottom-full mb-2 opacity-0 group-hover/tooltip:opacity-100 pointer-events-none bg-black text-white border border-[#ffffff] rounded-none px-3 py-2 z-50 text-[10px] uppercase tracking-wider min-w-[200px] max-w-xs shadow-none">
-                              {tooltip}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-                
-                <div className="p-8 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-[12px] font-semibold uppercase tracking-[0.02em] mb-6">{t("Tech Stack")}</h4>
-                    <div className="flex flex-wrap gap-2 mb-8">
-                      {selectedProject.stack.map((tech) => (
-                        <span key={tech} className="px-3 py-1.5 border border-border text-[12px] uppercase font-semibold tracking-wider bg-surface-container-low">
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-3">
-                    <button 
-                      className="w-full flex items-center justify-between border border-border bg-primary text-on-primary px-4 py-3 text-[12px] font-semibold uppercase tracking-widest hover:bg-foreground hover:text-surface transition-colors" 
-                      onClick={() => selectedProject && handleAgentClick(selectedProject.title)}
-                    >
-                      <span className="flex items-center gap-2"><Terminal className="h-4 w-4" /> {t("Ask Agent")}</span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </button>
-                    <Link
-                      href={`/projects/${selectedProject.slug}`}
-                      className="w-full flex items-center justify-between border border-border bg-foreground text-surface px-4 py-3 text-[12px] font-semibold uppercase tracking-widest hover:bg-primary hover:text-foreground transition-colors"
-                    >
-                      {t("Full case study")} <ArrowUpRight className="h-4 w-4" />
-                    </Link>
-                    <div className="flex gap-3">
-                      {selectedProject.repo && (
-                        <a href={selectedProject.repo} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-2 border border-border bg-surface px-4 py-3 text-[12px] font-semibold uppercase tracking-widest hover:bg-foreground hover:text-surface transition-colors">
-                          <GithubIcon className="h-4 w-4" /> {t("Repo")}
-                        </a>
-                      )}
-                      {selectedProject.demo && (
-                        <a href={selectedProject.demo} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-2 border border-border bg-surface px-4 py-3 text-[12px] font-semibold uppercase tracking-widest hover:bg-foreground hover:text-surface transition-colors">
-                          <ExternalLink className="h-4 w-4" /> {t("Demo")}
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      {dialogUsed && (
+        <ProjectDialog project={selectedProject} describe={describe} onClose={() => setSelectedProject(null)} onAskAgent={handleAgentClick} />
+      )}
     </section>
   );
 }

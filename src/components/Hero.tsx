@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useWebGLGate } from "@/lib/use-webgl";
 import { useAudience } from "@/lib/audience";
 import { useT } from "@/components/LocaleProvider";
+import { contact } from "@/data/resume";
 
 // three.js stays out of the initial bundle; it loads only once the hero mounts on a WebGL device.
 const Globe3D = dynamic(() => import("@/components/hero/Globe3D"), { ssr: false });
@@ -33,14 +34,24 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 mt-6 sm:mt-12 lg:mt-24">
         {/* CSS entrance, not framer: the name and photo are the LCP, so they must not wait for hydration. */}
         <div className="lg:col-span-7 flex flex-col justify-center relative z-10 animate-in fade-in slide-in-from-bottom-5 duration-500 motion-reduce:animate-none">
-          <h1 lang="en" className="text-[clamp(36px,10.5vw,180px)] font-black leading-[0.9] tracking-[-0.05em] text-foreground uppercase whitespace-nowrap">
+          <h1 lang="en" className="text-[clamp(36px,10.5vw,172px)] font-black leading-[0.9] tracking-[-0.05em] text-foreground uppercase whitespace-nowrap">
             TAAQIB
             <br />
             MASOOD
           </h1>
+          {/* Who and why, before any scrolling: the title plus one number that proves it. */}
+          <p className="mt-5 max-w-[34ch] text-[18px] md:text-[24px] font-semibold leading-[1.25] tracking-[-0.01em]">
+            {t("Forward Deployed Engineer · AI agents that hold up in production")}
+          </p>
+          <p className="mt-3 font-mono text-[11px] md:text-[12px] uppercase tracking-[0.14em] text-on-surface-variant">
+            {t("WhatsApp order agent: ~67% → ~96% correct in internal tests")}
+          </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <Link href="#services" className="inline-flex min-h-12 items-center justify-center bg-foreground px-4 text-[11px] font-bold uppercase tracking-widest text-background hover:bg-primary hover:text-foreground transition-colors">{t("For businesses")}</Link>
-            <Link href="#projects" className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("Explore projects")}</Link>
+            <Link href="#experience" className="inline-flex min-h-12 items-center justify-center bg-foreground px-4 text-[11px] font-bold uppercase tracking-widest text-background hover:bg-primary hover:text-foreground transition-colors">{t("See my work")}</Link>
+            <Link href="#services" className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("For businesses")}</Link>
+            <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-1.5 border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">
+              LinkedIn <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+            </a>
           </div>
         </div>
 
@@ -62,7 +73,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
       </div>
 
       {/* Structural Data Blocks */}
-      <div className="relative mt-10 md:mt-24">
+      <div className="relative mt-10 md:mt-40 lg:mt-72 xl:mt-40">
       {/* Globe rises from the data row's top rule (the horizon), left of the photo column. */}
           <div ref={globeRef} className="absolute bottom-full start-0 w-full lg:w-[56%] h-[380px]">
             {supported && inView && (

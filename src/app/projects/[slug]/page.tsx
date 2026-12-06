@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowLeft } from "lucide-react";
 import { projects } from "@/data/projects";
 import { caseStudies } from "@/data/case-studies";
 import { AudienceToggle } from "@/components/AudienceToggle";
-import { TechDetails } from "@/components/TechDetails";
+import { contact } from "@/data/resume";
 import { cookies } from "next/headers";
 import { ar } from "@/data/ar";
 import { LOCALE_COOKIE, localeFromCookie, translate } from "@/lib/i18n";
@@ -80,7 +80,9 @@ export default async function CaseStudyPage({ params }: Params) {
                   {tr(demoLabel)} <ArrowUpRight className="h-4 w-4" />
                 </a>
               ) : (
-                <p className="flex items-center px-6 md:px-8 min-h-14 border-b border-border text-on-surface-variant">{tr("Demo on request")}</p>
+                <a href={`${contact.whatsapp}?text=${encodeURIComponent(`Hi Taaqib, I saw "${project.title}" on your portfolio. Could I see a demo?`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-6 md:px-8 min-h-14 bg-foreground text-background hover:bg-primary hover:text-foreground transition-colors">
+                  {tr("Request a demo on WhatsApp")} <ArrowUpRight className="h-4 w-4" />
+                </a>
               )}
               {project.repo && (
                 <a href={project.repo} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-6 md:px-8 min-h-14 border-t border-border hover:bg-foreground hover:text-background transition-colors">
@@ -115,8 +117,7 @@ export default async function CaseStudyPage({ params }: Params) {
           ))}
         </section>
 
-        <TechDetails>
-          {/* Architecture */}
+          {/* Architecture and decisions: always shown, in both reading modes */}
           <section aria-labelledby="arch" className="border-b border-border p-6 md:p-8">
             <h2 id="arch" className="font-mono text-[11px] uppercase tracking-[0.16em] text-on-surface-variant mb-6">{tr("Architecture · how data flows")}</h2>
             <ol className="flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0">
@@ -161,7 +162,6 @@ export default async function CaseStudyPage({ params }: Params) {
               </ul>
             </div>
           </section>
-        </TechDetails>
 
         {/* Next steps for the reader */}
         <footer className="grid grid-cols-1 md:grid-cols-2">

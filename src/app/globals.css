@@ -81,7 +81,7 @@
   }
   
   /* Hide interactive, animated, and dark sections */
-  #agent, #mcp-teaser, .github-graph, #status-bar, #language-toggle, #scroll-hairline, footer, .framer-motion, .marquee {
+  #agent, .github-graph, #status-bar, #language-toggle, #scroll-hairline, footer, .framer-motion, .marquee {
     display: none !important;
   }
 

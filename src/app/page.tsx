@@ -6,7 +6,6 @@ import { MotionConfig } from "framer-motion";
 import { Hero } from "@/components/Hero";
 import { About } from "@/components/About";
 import { Projects } from "@/components/Projects";
-import { McpTeaser } from "@/components/McpTeaser";
 import { Skills } from "@/components/Skills";
 import { Experience } from "@/components/Experience";
 import { Marquee } from "@/components/Marquee";
@@ -108,17 +107,17 @@ export default function Home() {
       <AudienceToggle />
       <Hero />
       <QuickFacts />
-      <BusinessServices />
       <About />
+      <Experience />
+      <Projects onAskAgent={handleAskAgentAboutProject} activeSkill={activeSkill} />
+      <Skills activeSkill={activeSkill} onSkillSelect={setActiveSkill} />
       <Near id="agent" minH={H.agent} force={agentPrefill !== null}>
         <Agent prefillMessage={agentPrefill} onMetrics={setAgentMetrics} />
       </Near>
-      <Projects onAskAgent={handleAskAgentAboutProject} activeSkill={activeSkill} />
-      <McpTeaser />
-      <Skills activeSkill={activeSkill} onSkillSelect={setActiveSkill} />
-      <Experience />
       <Near id="github" minH={H.github}><GithubGraph /></Near>
       <Near id="contact" minH={H.contact}><Contact /></Near>
+      {/* Secondary audience: businesses hiring for a build come after the job-seeking story. */}
+      <BusinessServices />
 
       <Marquee />
 

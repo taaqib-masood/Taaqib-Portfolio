@@ -115,6 +115,10 @@ export function GithubGraph() {
   }, []);
 
   const activeDays = contributions?.days.filter((d) => d.count > 0).length ?? 0;
+  // undefined = still loading; null or empty = the feed failed. A failed feed hides the calendar and its
+  // stats entirely (the repo cards below are static), instead of showing "unavailable" or "--".
+  const hasCalendar = !!contributions && contributions.days.length > 0;
+  const showCalendar = contributions === undefined || hasCalendar;
   const latestContributionDate = contributions?.days.reduce<string | null>(
     (latest, day) => day.count > 0 && (!latest || day.date > latest) ? day.date : latest,
     null
@@ -141,7 +145,7 @@ export function GithubGraph() {
       
       {/* Header */}
       <div className="relative grid grid-cols-1 lg:grid-cols-12 border-b border-border overflow-hidden">
-        <ParallaxNumber number="07" />
+        <ParallaxNumber number="06" />
         <div className="lg:col-span-4 p-6 md:p-8 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-center">
           <h2 className="relative z-10 text-[24px] md:text-[48px] font-bold uppercase tracking-[-0.03em] leading-[1] flex items-center gap-4">
             <GithubIcon className="h-8 md:h-12 w-8 md:w-12 text-foreground" />
@@ -151,11 +155,13 @@ export function GithubGraph() {
         <div className="lg:col-span-8 p-6 md:p-8 bg-surface-container-low flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p className="text-[16px] leading-[1.5] uppercase font-semibold tracking-widest text-on-surface-variant">
-              {t("Consistent contributions and open-source projects tracking logic layer developments.")}
+              {t(showCalendar ? "Public repositories and a year of commit history." : "Public repositories.")}
             </p>
-            <p className="text-[12px] font-mono text-on-surface-variant mt-1">
-              {t("Hover any calendar block to inspect real-time daily commit telemetry.")}
-            </p>
+            {hasCalendar && (
+              <p className="text-[12px] font-mono text-on-surface-variant mt-1">
+                {t("Hover a day to see its commits.")}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -165,20 +171,23 @@ export function GithubGraph() {
               <Terminal className="h-3 w-3" />
               {t("Ask AI Agent")}
             </button>
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 border border-border bg-surface text-[11px] font-mono font-bold tracking-wider uppercase text-foreground">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              {contributions ? `${contributions.total.toLocaleString("en-US")} ${t("contributions / yr")}` : t("Live feed")}
-            </span>
+            {hasCalendar && (
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 border border-border bg-surface text-[11px] font-mono font-bold tracking-wider uppercase text-foreground">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                {`${contributions.total.toLocaleString("en-US")} ${t("contributions / yr")}`}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {/* Calendar Area */}
+      {showCalendar && (<>
       <div className="border-b border-border p-6 md:p-8 overflow-x-auto flex justify-center bg-surface">
         <div className="min-w-fit">
-          {contributions === undefined ? (
+          {!hasCalendar ? (
             <div className="h-[140px] flex items-center justify-center"><Loader2 className="h-5 w-5 text-outline animate-spin" /></div>
-          ) : contributions && contributions.days.length > 0 ? (
+          ) : (
             <ActivityCalendar
               data={contributions.days}
               colorScheme="light"
@@ -194,15 +203,11 @@ export function GithubGraph() {
               }
               labels={{ totalCount: t("{{count}} contributions in the last year") }}
             />
-          ) : (
-            <a href="https://github.com/taaqib-masood" target="_blank" rel="noopener noreferrer" className="h-[140px] flex items-center font-mono text-[12px] uppercase tracking-widest text-outline hover:text-foreground">
-              {t("Contribution graph unavailable right now · view it on GitHub ↗")}
-            </a>
           )}
         </div>
       </div>
 
-      {/* Interactive Telemetry HUD Bar */}
+      {/* Stats bar: hover detail or the year's totals */}
       <div className="border-b border-border bg-surface-container-low px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-[11px] font-mono">
         <div className="flex items-center gap-3">
           <Calendar className="h-3.5 w-3.5 text-primary" />
@@ -213,12 +218,12 @@ export function GithubGraph() {
               <span className="text-emerald-500 font-bold">{hoveredDay.count} {hoveredDay.count === 1 ? t("contribution") : t("contributions")}</span>
               <span className="text-outline mx-1">|</span>
               <span className="px-1.5 py-0.5 border border-border bg-surface text-[10px] uppercase">
-                {hoveredDay.level === 0 ? t("No activity") : `${t("Intensity Lvl")} ${hoveredDay.level}`}
+                {hoveredDay.level === 0 ? t("No activity") : `${t("Level")} ${hoveredDay.level}`}
               </span>
             </span>
           ) : (
             <span className="text-on-surface-variant">
-              <strong className="text-foreground">{t("ANNUAL TELEMETRY:")}</strong>{" "}
+              <strong className="text-foreground">{t("LAST 12 MONTHS:")}</strong>{" "}
               {contributions
                 ? `${contributions.total.toLocaleString("en-US")} ${t("contributions across")} ${activeDays} ${t("active days. Hover any block to inspect.")}`
                 : t("Loading live data from GitHub.")}
@@ -234,10 +239,11 @@ export function GithubGraph() {
           )}
           <span className="inline-flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            <span>{t("LIVE FROM GITHUB · CDN CACHE 6H")}</span>
+            <span>{t("FROM GITHUB · UPDATED EVERY 6 HOURS")}</span>
           </span>
         </div>
       </div>
+      </>)}
 
       {/* Category Filter Ribbon */}
       <div className="border-b border-border p-4 md:px-8 bg-surface flex flex-wrap items-center justify-between gap-4">

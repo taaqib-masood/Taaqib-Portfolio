@@ -15,7 +15,7 @@ const DUBAI = { lat: 25.2, lon: 55.3 };
 
 // Real places from the CV. `link` points at the section that tells the rest of the story.
 const PLACES = [
-  { id: "dxb", lat: DUBAI.lat, lon: DUBAI.lon, name: "Dubai, UAE", dx: -126, dy: -26,
+  { id: "dxb", lat: DUBAI.lat, lon: DUBAI.lon, name: "Dubai, UAE", dx: 0, dy: 12,
     lines: ["Forward Deployed Engineer · Buckle Consult · Jul 2026–now", "UAE resident, no sponsorship needed", "GEMS Our Own Indian School · 2020–2022"], link: { label: "Experience", href: "#experience" } },
   { id: "vit", lat: 12.92, lon: 79.13, name: "Vellore, India", dx: 0, dy: 10,
     lines: ["B.Tech Computer Science, Bioinformatics", "VIT University · 2022–2026 · CGPA 7.1"], link: { label: "Education", href: "#experience" } },

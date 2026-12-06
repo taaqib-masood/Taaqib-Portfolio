@@ -39,8 +39,9 @@ try {
   await page.goto(process.env.TEST_URL || 'http://localhost:3100', { waitUntil: 'domcontentloaded' });
   const input = page.getByRole('textbox', { name: 'Chat input' });
   assert.equal(await input.inputValue(), '');
-  await page.getByRole('button', { name: 'Wake Up Agent', exact: true }).click();
-  await page.waitForFunction(() => document.querySelector('[aria-label="Chat input"]').value === 'Access Neural Web');
+  // Same event every "Ask agent" button fires; dispatched directly so the check doesn't depend on one button.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('wakeUpAgent', { detail: 'Prefill test' })));
+  await page.waitForFunction(() => document.querySelector('[aria-label="Chat input"]').value === 'Prefill test');
   assert.equal(requests, 0, 'Prefill must not auto-send');
   await input.fill('   ');
   assert.ok(await page.getByRole('button', { name: 'Send message', exact: true }).isDisabled());

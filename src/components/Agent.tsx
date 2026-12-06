@@ -33,26 +33,26 @@ const INTERVIEW_MODES: ModeOption[] = [
     id: "general",
     label: "ALL-ROUND PROXY",
     icon: Terminal,
-    badge: "HYBRID",
+    badge: "OVERVIEW",
     description: "Full technical overview, projects, and bio as Taaqib's engineering proxy.",
     promptSuggestions: [
-      "Tell me about Reva AI: WhatsApp Receptionist",
+      "How did you take the WhatsApp order agent from ~67% to ~96%?",
+      "Why did the comment agent mis-route, and how did you fix it?",
+      "How does your voice agent pick which model answers?",
       "What did you build at LTTS?",
-      "Walk me through your resume / background",
-      "What open-source repositories do you maintain?",
     ],
   },
   {
     id: "architecture",
     label: "SYSTEM DESIGN",
     icon: Layers,
-    badge: "L4 / L5",
-    description: "Deep architecture trade-offs, schemas, solvePnP math, and WebRTC SFU scale.",
+    badge: "DEEP DIVE",
+    description: "Architecture trade-offs: routing, tool design, latency budgets and data models.",
     promptSuggestions: [
+      "Why did you move catalogue lookup out of the LLM in the order agent?",
+      "How would you design a classify-first router for a multi-agent system?",
+      "How did you close the sandbox escape in your MCP gateway?",
       "Why LiveKit WebRTC instead of a peer-to-peer mesh at LTTS?",
-      "How did you achieve <50ms MediaPipe solvePnP gaze tracking?",
-      "Explain Reva AI's WhatsApp state machine and multi-tenant RLS",
-      "How does your MCP Code Review pipeline catch RCE and SQLi?",
     ],
   },
   {
@@ -62,9 +62,9 @@ const INTERVIEW_MODES: ModeOption[] = [
     badge: "BEHAVIORAL",
     description: "Situation, Task, Action, and Measurable Result with real production metrics.",
     promptSuggestions: [
-      "Tell me about a tough production bug you diagnosed and fixed",
+      "Tell me about an agent that was too slow for production",
+      "Tell me about a bug that was in the orchestration, not the prompt",
       "How did you handle false-positive alerts in the proctoring platform?",
-      "Describe a time you had to deliver under tight engineering deadlines",
       "How do you approach code quality vs shipping speed?",
     ],
   },
@@ -72,12 +72,12 @@ const INTERVIEW_MODES: ModeOption[] = [
     id: "recruiter",
     label: "RECRUITER SCREEN",
     icon: UserCheck,
-    badge: "FAST TRACK",
-    description: "Crisp, high-signal highlights: tech stack, location, visa, and availability.",
+    badge: "QUICK",
+    description: "Short answers on role fit, stack, location and work status.",
     promptSuggestions: [
-      "Walk me through your background and strongest skills",
-      "Are you immediately available in Dubai, UAE?",
-      "What roles and domains are you targeting?",
+      "What have you delivered at Buckle Consult so far?",
+      "What does your Forward Deployed Engineer role involve?",
+      "What roles are you targeting next?",
       "Do you have a valid UAE driving license?",
     ],
   },
@@ -101,9 +101,44 @@ function getTextFromParts(parts: AnyPart[] | undefined, content: string | undefi
     .join("");
 }
 
+// Our API refuses with JSON ({"error": "..."}), which the SDK passes through as the message, and the
+// server's own provider-failure sentences start with "The agent". Anything else (network errors, raw
+// provider text) becomes one readable sentence: the visitor never sees JSON or a stack message.
+function friendlyError(message: string): string {
+  const text = message.trim();
+  try {
+    const parsed = JSON.parse(text) as { error?: unknown };
+    if (typeof parsed?.error === "string") {
+      return /limit/i.test(parsed.error) ? "My AI agent has reached its limit for now." : "My AI agent is offline right now.";
+    }
+  } catch { /* not JSON */ }
+  return text.startsWith("The agent") ? text : "My AI agent is offline right now.";
+}
+
 // Heuristic to generate contextual follow-ups after an assistant message
 function getContextualFollowUps(text: string, currentMode: InterviewMode): string[] {
   const lower = text.toLowerCase();
+  if (/order agent|purchase order|rapidfuzz|catalogue/.test(lower)) {
+    return [
+      "How does the agent ask for missing quantities?",
+      "Why RapidFuzz instead of embeddings for product matching?",
+      "How did replies drop from ~1 minute to ~1.1 s?",
+    ];
+  }
+  if (/classify-first|langgraph|crewai|mis-rout|instagram|facebook/.test(lower)) {
+    return [
+      "Why classify first instead of letting agents decide?",
+      "How does the regex fast path work?",
+      "How did you move prompts and models into database config?",
+    ];
+  }
+  if (/voice agent|cartesia|word error|\bwer\b/.test(lower)) {
+    return [
+      "How did you benchmark STT on Indian-English speakers?",
+      "Why not send every request to the biggest model?",
+      "How will you compare the two voice architectures fairly?",
+    ];
+  }
   if (lower.includes("reva") || lower.includes("whatsapp") || lower.includes("receptionist")) {
     return [
       "How did you structure the Supabase RLS policies?",
@@ -176,7 +211,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
       // The server already explains provider failures (bad key, rate limit) in the
       // streamed error text, so don't relabel every failure as "the agent is offline".
       console.error("Agent error details:", err);
-      setApiError(err?.message?.trim() || `${t("The agent is offline for a moment. Try again, or email me at")} ${contact.email}`);
+      setApiError(friendlyError(err?.message ?? ""));
     },
   });
 
@@ -327,12 +362,12 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
     <section id="agent" className="max-w-[1440px] mx-auto border-b border-surface/20 bg-foreground text-surface">
       {/* Header */}
       <div className="relative grid grid-cols-1 lg:grid-cols-12 border-b border-surface/20 overflow-hidden z-0">
-        <ParallaxNumber number="02" />
+        <ParallaxNumber number="05" />
         <div className="lg:col-span-4 p-6 md:p-8 border-b lg:border-b-0 relative flex flex-col justify-center">
           <div className="flex items-center gap-3 mb-2">
             <span className="inline-block w-2.5 h-2.5 bg-emerald-400 animate-pulse" />
             <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-400 font-bold">
-              {t("AI Proxy Ready · Groq LPU™")}
+              {t("AI agent online")}
             </span>
           </div>
           <h2 className="text-[24px] md:text-[48px] font-bold uppercase tracking-[-0.03em] leading-[1] relative z-10">
@@ -409,7 +444,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                 <li className="flex items-start gap-2.5">
                   <span className="w-1.5 h-1.5 bg-emerald-400 mt-1.5 flex-shrink-0" />
                   <span>
-                    Inference: <strong className="text-surface">Groq LPU™ Engine</strong> (latency measured per request)
+                    Model: <strong className="text-surface">Groq-hosted LLM</strong> (latency shown per answer)
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -431,6 +466,9 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
               <h3 className="text-[11px] font-semibold uppercase tracking-widest mb-3 text-surface/80">
                 Registered Tools
               </h3>
+              <p className="text-[12px] leading-[1.5] text-surface/60 mb-3">
+                {t("When the agent needs a fact it doesn\u2019t already hold, it fetches it through one of these calls, and the trace under the chat shows each call as it runs. It\u2019s the same pattern as the MCP code-review pipeline, only small enough to watch.")}
+              </p>
               <div className="flex flex-col gap-1.5">
                 {Object.keys(TOOL_LABELS).map((t) => (
                   <div
@@ -455,7 +493,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
         {/* Chat Window */}
         <div className="lg:col-span-8 order-1 lg:order-2 flex flex-col bg-foreground min-h-[550px] border-b border-surface/20 lg:border-b-0">
           <p role="note" className="border-b border-surface/20 px-6 py-3 text-[11px] leading-[1.5] text-surface/80">
-            {t("Messages are processed by an AI service. Your conversation is emailed to Taaqib only if you enter your email and select Send conversation.")}
+            {t("Messages are processed by an AI service. Questions are saved without your name, email or IP so Taaqib can see what people ask. Your full conversation is emailed to him only if you enter your email and select Send conversation.")}
           </p>
           {/* Message list */}
           <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6" style={{ minHeight: 450, maxHeight: 650 }}>
@@ -493,7 +531,19 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
 
             {apiError && (
               <div role="alert" className="border border-red-500/40 bg-red-950/30 p-4 text-[13px] font-mono tracking-wider text-red-400">
-                {apiError}
+                <p>{t(apiError)}</p>
+                <p className="mt-3 text-surface/80">{t("Reach me directly:")}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {[
+                    { label: "WhatsApp", href: `${contact.whatsapp}?text=${encodeURIComponent("Hi Taaqib, I tried your portfolio's AI agent and would like to talk.")}` },
+                    { label: "Email", href: `mailto:${contact.email}` },
+                    { label: "LinkedIn", href: contact.linkedin },
+                  ].map((c) => (
+                    <a key={c.label} href={c.href} target={c.label === "Email" ? undefined : "_blank"} rel="noopener noreferrer" className="inline-flex min-h-10 items-center border border-surface/30 px-3 text-[11px] font-bold uppercase tracking-widest text-surface hover:bg-surface hover:text-foreground transition-colors">
+                      {t(c.label)}
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -584,7 +634,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                 className="flex items-center gap-3 text-[11px] font-mono font-bold uppercase tracking-widest text-emerald-400/90 bg-surface/5 border border-surface/15 px-3 py-2 w-fit"
               >
                 <span className="w-2 h-2 bg-emerald-400 animate-ping" />
-                <span>[ STREAMING FROM GROQ LPU™... {elapsedMs ? `${(elapsedMs / 1000).toFixed(1)}s` : ""} ]</span>
+                <span>[ ANSWERING… {elapsedMs ? `${(elapsedMs / 1000).toFixed(1)}s` : ""} ]</span>
               </motion.div>
             )}
 
@@ -596,7 +646,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                 className="pt-2"
               >
                 <span className="text-[10px] font-mono uppercase tracking-widest text-surface/80 block mb-2">
-                  Contextual Technical Follow-ups:
+                  Follow-up questions:
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {followUpSuggestions.map((prompt) => (
@@ -668,7 +718,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={t("Ask about Reva AI, LTTS proctoring, STAR stories, or system architecture...")}
+                placeholder={t("Ask about the order agent, the comment router, LTTS, or role fit...")}
                 disabled={isLoading}
                 aria-label="Chat input"
                 className="w-full resize-none bg-transparent pt-8 pb-3 px-4 text-[15px] text-surface placeholder-surface/40 focus:outline-none focus:bg-surface/5 transition-colors disabled:opacity-50 font-mono"

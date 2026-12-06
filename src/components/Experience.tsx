@@ -10,7 +10,7 @@ import { useLocale, useT } from "@/components/LocaleProvider";
 
 type Exp = (typeof experience)[number];
 
-/** Pinned timeline: vertical scroll drives the bullets sideways. Desktop + motion-allowed only. */
+/** Pinned timeline: vertical scroll drives the bullets sideways at 2x speed, so it pins for one screen plus half its travel. Desktop + motion-allowed only. */
 function PinnedTimeline({ exp }: { exp: Exp }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
@@ -28,7 +28,7 @@ function PinnedTimeline({ exp }: { exp: Exp }) {
   const x = useTransform(scrollYProgress, [0, 1], [0, direction * shift]);
 
   return (
-    <div ref={ref} className="hidden md:block motion-reduce:!hidden relative border-b border-border" style={{ height: `${exp.bullets.length * 45}vh` }}>
+    <div ref={ref} className="hidden md:block motion-reduce:!hidden relative border-b border-border" style={{ height: `calc(100vh + ${Math.round(shift / 2)}px)` }}>
       <div className="sticky top-0 h-screen flex flex-col overflow-hidden">
         <div className="grid grid-cols-12 border-b border-border">
           <div className="col-span-8 p-8 border-r border-border">
@@ -65,19 +65,23 @@ const SHOWN = 3;
 export function Experience() {
   const t = useT();
   const [open, setOpen] = useState<Set<number>>(new Set());
+  // TEMPORARY demo switch: ?experience=timeline shows the shortened pinned timeline, anything else the list.
+  // Delete the switch and the losing variant once one is chosen.
+  const [variant, setVariant] = useState<"list" | "timeline">("list");
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("experience") === "timeline") setVariant("timeline"); }, []);
   return (
     <section id="experience" className="max-w-[1440px] mx-auto border-b border-border">
       
       {/* Experience Header */}
       <div className="relative border-b border-border p-6 md:p-8 overflow-hidden">
-        <ParallaxNumber number="06" />
+        <ParallaxNumber number="02" />
         <h2 className="text-[24px] md:text-[48px] font-bold uppercase tracking-[-0.03em] leading-[1] relative z-10"><TokenText text="Experience" /></h2>
       </div>
 
-      {experience.map((exp, idx) => <PinnedTimeline key={idx} exp={exp} />)}
+      {variant === "timeline" && experience.map((exp, idx) => <PinnedTimeline key={idx} exp={exp} />)}
 
-      {/* Experience List: mobile and reduced-motion view */}
-      <div className="md:hidden motion-reduce:!block">
+      {/* Experience list: every width, or only mobile and reduced motion when the timeline is on */}
+      <div className={variant === "timeline" ? "md:hidden motion-reduce:!block" : undefined}>
         {experience.map((exp, idx) => (
           <motion.div
             key={idx}

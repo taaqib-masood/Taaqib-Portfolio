@@ -47,7 +47,8 @@ export function EmbeddingSection({ projects, activeSkill, onAskAgent }: {
   };
 
   return (
-    <div ref={ref} className="hidden md:block motion-reduce:!hidden relative border-b border-border" style={{ height: `${projects.length * 60}vh` }}>
+    // 220vh: about two screens in total, roughly one wheel notch per project, so the scene never buries the cards below.
+    <div ref={ref} className="hidden md:block motion-reduce:!hidden relative border-b border-border" style={{ height: "220vh" }}>
       <div className="sticky top-0 h-screen overflow-hidden bg-background">
         {supported && !reduced && <EmbeddingSpace projects={projects} activeSkill={activeSkill} progress={scrollYProgress} animate={animate} />}
 
@@ -87,6 +88,9 @@ export function EmbeddingSection({ projects, activeSkill, onAskAgent }: {
         </AnimatePresence>
 
         <nav aria-label="Project nodes" className="absolute start-8 bottom-40 w-[320px]">
+          <a href="#project-grid" className="mb-5 inline-flex min-h-10 items-center border border-border bg-background px-3 font-mono text-[11px] uppercase tracking-[0.16em] hover:bg-foreground hover:text-background transition-colors">
+            {t("Skip to all projects")} ↓
+          </a>
           <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-on-surface-variant mb-3">{t("Scroll · camera path")}</div>
           <div className="h-[2px] bg-outline-variant relative mb-3">
             <motion.div className="absolute inset-y-0 left-0 right-0 bg-primary origin-left" style={{ scaleX: scrollYProgress }} />
