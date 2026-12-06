@@ -206,8 +206,9 @@ Open [http://localhost:3000](http://localhost:3000). Copy `.env.example` to `.en
 GROQ_API_KEY=...        # required: the agent terminal
 RESEND_API_KEY=...      # required in production: contact form + transcript email
 GITHUB_TOKEN=...        # optional: higher GitHub rate limits
-UPSTASH_REDIS_REST_URL=...    # recommended in production: shared rate limits and budgets
+UPSTASH_REDIS_REST_URL=...    # recommended in production: shared rate limits, budgets, question log
 UPSTASH_REDIS_REST_TOKEN=...
+CRON_SECRET=...         # optional: monthly email digest of what visitors ask the agent
 ```
 
 Content checks (no framework, plain Node):

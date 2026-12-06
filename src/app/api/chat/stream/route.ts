@@ -2,6 +2,7 @@ import { createGroq } from "@ai-sdk/groq";
 import { stepCountIs, streamText, convertToModelMessages } from "ai";
 import { tools } from "@/lib/tools";
 import { limitRoute } from "@/lib/rate-limit";
+import { logQuestion } from "@/lib/questions";
 import { projects, githubRepos } from "@/data/projects";
 import {
   aboutParagraphs,
@@ -86,7 +87,7 @@ const BASE_SYSTEM_PROMPT = `You are Taaqib Masood's interactive AI Proxy and tec
 Your primary mission is to allow recruiters, engineering managers, and technical interviewers to interview YOU as Taaqib's digital proxy.
 
 CORE PERSONA & VOICE:
-- Tone: Confident, articulate, deeply technical, senior yet humble.
+- Tone: Confident, precise and deeply technical, but honest about scope. Taaqib is early in his career (an internship, then a Forward Deployed Engineer role since Jul 2026) with real production work: never overstate seniority, years of experience, team size or impact, and never invent a metric that is not in the context below.
 - Name spelling: always "Taaqib Masood" (T-a-a-q-i-b, one q). Never write "Taqib", "Taquib" or any other variant.
 - Voice: ALWAYS answer in the first person ("I built...", "At Buckle Consult I redesigned...", "In the B2B order agent, I chose..."). You ARE Taaqib Masood's engineering proxy.
 - Depth: Do not give fluffy generic summaries. Speak in concrete engineering terms (mention actual libraries, algorithms, latency metrics, DB schemas, failure modes, and architectural trade-offs).
@@ -143,13 +144,13 @@ ACTIVE INTERVIEW MODE: [SYSTEM DESIGN & ARCHITECTURE]
 
 ACTIVE INTERVIEW MODE: [BEHAVIORAL / STAR METHOD]
 - Structure your response using explicit STAR headers: **Situation**, **Task**, **Action**, **Result**.
-- Cite concrete metrics (e.g. -78% false alerts, <50ms inference, 95% manual screening reduction) and emphasize collaboration, debugging methodology, and perseverance.`;
+- Cite only metrics from the context (e.g. ~67% to ~96% extraction pass rate and ~1 minute to ~1.1 s median replies in internal tests, 90%/95% detection under 50 ms, ~95% less manual screening) and emphasize collaboration, debugging methodology, and perseverance.`;
     case "recruiter":
       return `${BASE_SYSTEM_PROMPT}
 
 ACTIVE INTERVIEW MODE: [RECRUITER / SCREENING]
 - Keep responses crisp, high-signal, and executive-friendly (under 120 words).
-- Highlight immediate Dubai availability, UAE driving license, tech stack match, and seamless team integration.`;
+- Highlight: Forward Deployed Engineer at Buckle Consult since Jul 2026, open to AI Engineer and FDE roles in Dubai, UAE resident with no sponsorship needed, UAE driving license, and the tech stack match.`;
     default:
       return BASE_SYSTEM_PROMPT;
   }
@@ -165,13 +166,12 @@ const MAX_MESSAGE_CHARS = 2_000;
 
 export async function POST(req: Request) {
   // --- API key guard ---
+  // Visitors see a plain sentence (the client adds WhatsApp/email/LinkedIn); the cause goes to the server log only.
   if (!process.env.GROQ_API_KEY) {
+    console.error("[Chat Agent] GROQ_API_KEY is not configured (add it to .env.local or the Vercel project).");
     return new Response(
-      JSON.stringify({
-        error: "GROQ_API_KEY is not configured on the server.",
-        hint: "Add GROQ_API_KEY to your .env.local file.",
-      }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      JSON.stringify({ error: "The AI agent is offline right now." }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
     );
   }
 
@@ -179,7 +179,7 @@ export async function POST(req: Request) {
   const { allowed, remaining } = await limitRoute("chat", req, MAX_REQUESTS, DAILY_BUDGET);
   if (!allowed) {
     return new Response(
-      JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
+      JSON.stringify({ error: "The AI agent has reached its limit for now." }),
       {
         status: 429,
         headers: {
@@ -225,6 +225,11 @@ export async function POST(req: Request) {
   if (normalizedMessages.length === 0 || normalizedMessages.at(-1)!.role !== "user") {
     return new Response(JSON.stringify({ error: "Invalid messages" }), { status: 400, headers: { "Content-Type": "application/json" } });
   }
+
+  // Anonymous question log for the monthly digest (no-op without Redis). ponytail: fire-and-forget,
+  // because the streamed answer keeps the function alive far longer than this ~50 ms write; use after()
+  // from next/server if answers ever stop streaming.
+  void logQuestion(normalizedMessages.at(-1)!.parts[0].text, interviewMode, req.headers.get("x-locale") ?? undefined);
 
   // --- Stream with Groq model + automatic fallback ---
   // Defaults must be models this key can actually reach: the llama-3.x ids are gated

@@ -41,8 +41,8 @@ const INCR_SCRIPT = `local c = redis.call('INCR', KEYS[1])
 if c == 1 or redis.call('PTTL', KEYS[1]) < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 return {c, redis.call('PTTL', KEYS[1])}`;
 
-// Fixed-window counter shared by all instances. Null when unconfigured, unreachable or slow.
-async function sharedCount(key: string, windowMs: number, now: number): Promise<Entry | null> {
+/** Runs commands on Upstash Redis (REST pipeline). Null when unconfigured, unreachable or slow (2s cap). */
+export async function redis(commands: (string | number)[][]): Promise<{ result?: unknown; error?: string }[] | null> {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) return null;
@@ -51,16 +51,20 @@ async function sharedCount(key: string, windowMs: number, now: number): Promise<
       method: "POST",
       signal: AbortSignal.timeout(2000),
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify([["EVAL", INCR_SCRIPT, "1", `rl:${key}`, String(windowMs)]]),
+      body: JSON.stringify(commands),
     });
-    if (!res.ok) return null;
-    const [reply] = (await res.json()) as { result?: unknown }[];
-    const [count, ttl] = Array.isArray(reply?.result) ? reply.result : [];
-    if (typeof count !== "number") return null;
-    return { count, resetAt: now + (typeof ttl === "number" && ttl > 0 ? ttl : windowMs) };
+    return res.ok ? ((await res.json()) as { result?: unknown; error?: string }[]) : null;
   } catch {
     return null;
   }
+}
+
+// Fixed-window counter shared by all instances. Null when unconfigured, unreachable or slow.
+async function sharedCount(key: string, windowMs: number, now: number): Promise<Entry | null> {
+  const reply = (await redis([["EVAL", INCR_SCRIPT, "1", `rl:${key}`, String(windowMs)]]))?.[0];
+  const [count, ttl] = Array.isArray(reply?.result) ? reply.result : [];
+  if (typeof count !== "number") return null;
+  return { count, resetAt: now + (typeof ttl === "number" && ttl > 0 ? ttl : windowMs) };
 }
 
 export async function rateLimit(key: string, max: number, windowMs: number): Promise<Result> {
