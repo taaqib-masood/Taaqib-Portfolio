@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { motion, useScroll } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -14,11 +14,42 @@ import { contact } from "@/data/resume";
 // three.js stays out of the initial bundle; it loads only once the hero mounts on a WebGL device.
 const Globe3D = dynamic(() => import("@/components/hero/Globe3D"), { ssr: false });
 
+// The globe canvas hangs above the data row. It is only shown beside the photo (lg+), and the whole
+// canvas must start below the buttons, so the data row is pushed down by exactly what that takes.
+const GLOBE_MEDIA = "(min-width: 1024px)";
+const GLOBE_HEIGHT = 380;
+const GLOBE_GAP = 16;
+
 export function Hero() {
 const t = useT();
 const containerRef = useRef<HTMLElement>(null);
 const globeRef = useRef<HTMLDivElement>(null);
-const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px)");
+const gridRef = useRef<HTMLDivElement>(null);
+const textRef = useRef<HTMLDivElement>(null);
+const ctaRef = useRef<HTMLDivElement>(null);
+const rowRef = useRef<HTMLDivElement>(null);
+const { supported, inView, animate } = useWebGLGate(globeRef, GLOBE_MEDIA);
+
+  // Measured, not guessed: text height changes with fonts, Arabic wrapping and zoom, photo height with width.
+  // Observing the grid and the text column (never the row itself) keeps this out of a resize loop.
+  useLayoutEffect(() => {
+    const grid = gridRef.current, text = textRef.current, cta = ctaRef.current, row = rowRef.current;
+    if (!grid || !text || !cta || !row) return;
+    const lg = window.matchMedia(GLOBE_MEDIA);
+    const fit = () => {
+      row.style.marginTop = "";
+      if (!lg.matches) return;
+      const room = row.getBoundingClientRect().top - cta.getBoundingClientRect().bottom;
+      const base = parseFloat(getComputedStyle(row).marginTop);
+      row.style.marginTop = `${Math.max(24, base + GLOBE_HEIGHT + GLOBE_GAP - room)}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(grid);
+    ro.observe(text);
+    lg.addEventListener("change", fit);
+    return () => { ro.disconnect(); lg.removeEventListener("change", fit); };
+  }, []);
   const plain = useAudience() === "plain";
   const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start start", "end start"] });
 
@@ -31,9 +62,9 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
     <section ref={containerRef} id="hero" className="relative min-h-screen pt-20 sm:pt-24 px-6 md:px-16 flex flex-col justify-between max-w-[1440px] mx-auto border-b border-border overflow-hidden">
       
       {/* Massive Typography & Photo Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 mt-6 sm:mt-12 lg:mt-24">
+      <div ref={gridRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 mt-6 sm:mt-12 lg:mt-16">
         {/* CSS entrance, not framer: the name and photo are the LCP, so they must not wait for hydration. */}
-        <div className="lg:col-span-7 flex flex-col justify-center relative z-10 animate-in fade-in slide-in-from-bottom-5 duration-500 motion-reduce:animate-none">
+        <div ref={textRef} className="lg:col-span-7 flex flex-col justify-center lg:justify-start relative z-10 animate-in fade-in slide-in-from-bottom-5 duration-500 motion-reduce:animate-none">
           <h1 lang="en" className="text-[clamp(36px,10.5vw,172px)] font-black leading-[0.9] tracking-[-0.05em] text-foreground uppercase whitespace-nowrap">
             TAAQIB
             <br />
@@ -46,7 +77,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
           <p className="mt-3 font-mono text-[11px] md:text-[12px] uppercase tracking-[0.14em] text-on-surface-variant">
             {t("WhatsApp order agent: ~67% → ~96% correct in internal tests")}
           </p>
-          <div className="mt-6 flex flex-wrap gap-2.5">
+          <div ref={ctaRef} className="mt-6 flex flex-wrap gap-2.5">
             <Link href="#experience" className="inline-flex min-h-12 items-center justify-center bg-foreground px-4 text-[11px] font-bold uppercase tracking-widest text-background hover:bg-primary hover:text-foreground transition-colors">{t("See my work")}</Link>
             <Link href="#services" className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("For businesses")}</Link>
             <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-1.5 border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">
@@ -55,7 +86,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
           </div>
         </div>
 
-        <div className="lg:col-span-5 flex justify-start lg:justify-end items-end w-full">
+        <div className="lg:col-span-5 flex justify-start lg:justify-end items-end lg:items-start w-full">
           <div className="relative w-full aspect-[4/5] border border-border bg-surface-container overflow-hidden animate-in fade-in zoom-in-95 duration-700 motion-reduce:animate-none">
             <div style={{ width: "100%", height: "100%" }} className="relative">
               <Image
@@ -73,9 +104,9 @@ const { supported, inView, animate } = useWebGLGate(globeRef, "(min-width: 768px
       </div>
 
       {/* Structural Data Blocks */}
-      <div className="relative mt-10 md:mt-40 lg:mt-72 xl:mt-40">
-      {/* Globe rises from the data row's top rule (the horizon), left of the photo column. */}
-          <div ref={globeRef} className="absolute bottom-full start-0 w-full lg:w-[56%] h-[380px]">
+      <div ref={rowRef} className="relative mt-10 md:mt-24 lg:mt-56">
+      {/* Globe rises from the data row's top rule (the horizon), left of the photo column, below the buttons. */}
+          <div ref={globeRef} className="absolute bottom-full start-0 w-full lg:w-[56%]" style={{ height: GLOBE_HEIGHT }}>
             {supported && inView && (
               <Globe3D progress={scrollYProgress} animate={animate} />
             )}
