@@ -5,13 +5,25 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 import { isLand } from "@/lib/land-mask";
-import { uaeSamples } from "@/lib/uae";
+import { inUae } from "@/lib/uae-mask";
+import { BURJ, GLOBE_R as R, PALM, surfaceAxes, toVec } from "@/lib/dubai";
 import { getVisitor, subsolarPoint, type Visitor } from "@/lib/visitor-location";
 import { useT } from "@/components/LocaleProvider";
+import { Dubai, type DubaiScale } from "./Dubai";
 
-const R = 2;
 const DEG = Math.PI / 180;
 const DUBAI = { lat: 25.2, lon: 55.3 };
+
+// The scroll dive ends in an oblique drone shot of Downtown, the coast and the Palm: the camera's bearing
+// and elevation from the Burj (degrees), its distance from the point it looks at (globe units; 1 unit is
+// ~3,190 km), how high up the Burj that point is and how far it sits towards the Palm (km), which puts the
+// Burj right of centre and the Palm and Marina in from the edge. The Burj is drawn as a marker on the globe
+// and as a tower ~7.7x life size up close (heights in globe units); see dubai.ts for why it can't be life size.
+const CLOSE = { bearing: 112, elevation: 22, distance: 0.0082, look: 0.4, pan: 5 };
+const BURJ_H = { globe: 0.18, close: 0.002 };
+const DIVE_END = 0.42; // hero scroll progress at which the camera arrives, while the canvas is still in view
+const CAM_BASE = new THREE.Vector3(0, 1.0, 5.4), LOOK_BASE = new THREE.Vector3(0, 1.0, 0);
+const DIR0 = CAM_BASE.clone().sub(LOOK_BASE).normalize(), D0 = CAM_BASE.distanceTo(LOOK_BASE);
 
 // Real places from the CV. `link` points at the section that tells the rest of the story.
 const PLACES = [
@@ -32,19 +44,6 @@ const JOURNEY: { from: PlaceId; to: PlaceId; text: string }[] = [
 ];
 const LEG = 1.6; // seconds per leg
 
-const toVec = (lat: number, lon: number, r = R) =>
-  new THREE.Vector3(r * Math.cos(lat * DEG) * Math.sin(lon * DEG), r * Math.sin(lat * DEG), r * Math.cos(lat * DEG) * Math.cos(lon * DEG));
-
-// Dense cobalt layer over the UAE so Dubai's country stands out from the white dot map.
-function buildUae() {
-  const pos: number[] = [];
-  for (const [lat, lon] of uaeSamples()) { const v = toVec(lat, lon, R * 1.002); pos.push(v.x, v.y, v.z); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("aLand", new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill(1), 1));
-  return g;
-}
-
 function buildEarth(samples: number) {
   const pos: number[] = [], land: number[] = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
@@ -55,6 +54,7 @@ function buildEarth(samples: number) {
     const onLand = isLand(lat, lon);
     // Hash-based ocean thinning: a plain i % n would alias with the golden-angle spiral into stripes.
     if (!onLand && ((Math.imul(i, 2654435761) >>> 0) % 100) >= 7) continue;
+    if (onLand && inUae(lat, lon)) continue; // the UAE has its own, far denser dots (Dubai.tsx)
     const v = toVec(lat, lon);
     pos.push(v.x, v.y, v.z);
     land.push(onLand ? 1 : 0);
@@ -79,19 +79,13 @@ function buildArc(a: THREE.Vector3, b: THREE.Vector3, lift = 0.12) {
   return new THREE.BufferGeometry().setFromPoints(pts);
 }
 
-// A few low towers around Dubai.
-const SKYLINE: [dLat: number, dLon: number, h: number][] = [
-  [0.8, 0.7, 0.11], [-0.7, 0.9, 0.08], [1.1, -0.6, 0.14], [-1.0, -0.8, 0.06], [0.3, 1.5, 0.09], [1.7, 0.2, 0.07],
-];
-
-// Light beam: bright at the ground, fading to nothing at the top (uv.y runs up the box's sides).
-const beamVertex = /* glsl */ `
-varying float vH;
-void main() { vH = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const beamFragment = /* glsl */ `
-uniform float uFade;
-varying float vH;
-void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, (1.0 - vH) * 0.6 * uFade); }`;
+// Atmosphere: the back of a slightly larger sphere, brightest at the globe's limb and fading outwards.
+const atmoVertex = /* glsl */ `
+varying vec3 vN; varying vec3 vV;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const atmoFragment = /* glsl */ `
+uniform float uAlpha; uniform vec3 uColor; varying vec3 vN; varying vec3 vV;
+void main() { float rim = smoothstep(0.0, 0.3, -dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uColor, rim * rim * uAlpha); }`;
 
 // Satellite orbit: tilted ring around the globe; clicking the satellite wakes the AI agent.
 const ORBIT_R = R * 1.32;
@@ -110,7 +104,7 @@ void main() {
   vAlpha = smoothstep(0.0, 0.45, facing) * mix(0.1, 0.46, aLand) * mix(0.35, 1.0, day) * uFade * uBoost;
   vec4 mv = viewMatrix * world;
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = min(mix(1.2, 1.7, aLand) * uPixelRatio * (8.0 / -mv.z), 7.0 * uPixelRatio); // capped for the scroll dive
+  gl_PointSize = min(mix(1.2, 1.7, aLand) * uPixelRatio * (8.0 / -mv.z), 3.5 * uPixelRatio); // capped for the scroll dive
 }`;
 // Square points on purpose: the site has zero radius everywhere.
 const fragment = /* glsl */ `
@@ -135,9 +129,10 @@ function Earth({ progress, animate, shared, selected, visitor }: {
 }) {
   const outer = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
-  const pulse = useRef<THREE.Mesh>(null);
+  const pulses = useRef<(THREE.Mesh | null)[]>([]);
   const packets = useRef<(THREE.Mesh | null)[]>([]);
   const sat = useRef<THREE.Mesh>(null);
+  const markers = useRef<THREE.Group>(null);
   const { gl, camera, size, invalidate } = useThree();
   const geometry = useMemo(() => buildEarth(36000), []);
   const pts = useMemo(() => Object.fromEntries(PLACES.map((p) => [p.id, toVec(p.lat, p.lon, R * 1.005)])) as Record<PlaceId, THREE.Vector3>, []);
@@ -154,24 +149,28 @@ function Earth({ progress, animate, shared, selected, visitor }: {
   const visitorPos = useMemo(() => (visitor && !visitor.sameZone ? toVec(visitor.lat, visitor.lon, R * 1.005) : null), [visitor]);
 
   const uniforms = useMemo(() => ({ uPixelRatio: { value: gl.getPixelRatio() }, uFade: { value: 1 }, uBoost: { value: 1 }, uSun: { value: new THREE.Vector3(0, 0, 1) }, uColor: { value: new THREE.Color("#ffffff") } }), [gl]);
-  // Same pixel ratio, fade and sun as the earth (shared objects), but denser and boosted so the UAE stays lit at night.
-  const uaeUniforms = useMemo(() => ({ ...uniforms, uBoost: { value: 6 } }), [uniforms]);
-  const beamUniforms = useMemo(() => ({ uFade: uniforms.uFade }), [uniforms]);
-  const uae = useMemo(buildUae, []);
-  // The pulse ring lies flat on the surface instead of facing the camera edge-on.
-  const ringTilt = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), pts.dxb.clone().normalize()), [pts]);
-  // Towers and beam stand along the local "up" (surface normal); boxes are shifted so their base sits on the ground.
-  const towers = useMemo(() => SKYLINE.map(([a, o, h]) => {
-    const base = toVec(DUBAI.lat + a, DUBAI.lon + o, R * 1.003);
-    const up = base.clone().normalize();
-    return { pos: base.clone().add(up.clone().multiplyScalar(h / 2)), quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up), h };
+  const atmo = useMemo(() => ({ uAlpha: { value: 0.35 }, uColor: { value: new THREE.Color("#2e5bff").lerp(new THREE.Color("#ffffff"), 0.3) } }), []);
+  // Built here rather than as <shaderMaterial uniforms={...}>, which copies each uniform: the per-frame
+  // fade, boost and atmosphere values would never reach the GPU.
+  const mats = useMemo(() => ({
+    earth: new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, transparent: true, depthWrite: false }),
+    atmo: new THREE.ShaderMaterial({ vertexShader: atmoVertex, fragmentShader: atmoFragment, uniforms: atmo, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending }),
+  }), [uniforms, atmo]);
+  const scale = useRef<DubaiScale>({ height: BURJ_H.globe, rise: 0 });
+  // The Burj's base and local axes on the globe (plus the level direction to the Palm), and scratch space
+  // for their world-space copies.
+  const burj = useMemo(() => {
+    const base = toVec(BURJ.lat, BURJ.lon), axes = surfaceAxes(BURJ.lat, BURJ.lon);
+    return { base, ...axes, toPalm: toVec(PALM.lat, PALM.lon).sub(base).projectOnPlane(axes.up).normalize() };
+  }, []);
+  const fr = useMemo(() => ({
+    base: new THREE.Vector3(), up: new THREE.Vector3(), east: new THREE.Vector3(), north: new THREE.Vector3(), toPalm: new THREE.Vector3(),
+    dir: new THREE.Vector3(), target: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), qs: new THREE.Quaternion(),
   }), []);
-  const beamTilt = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), pts.dxb.clone().normalize()), [pts]);
-  const beamPos = useMemo(() => pts.dxb.clone().add(pts.dxb.clone().normalize().multiplyScalar(0.4)), [pts]);
+  // The pulse rings lie flat on the ground around the Burj.
+  const ringTilt = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), burj.up), [burj]);
   // Packet routes: each journey leg, plus the visitor's arc when there is one.
   const routes = useMemo(() => [...legs, ...(visitorArc ? [visitorArc] : [])].map((l) => l.geometry.getAttribute("position") as THREE.BufferAttribute), [legs, visitorArc]);
-  const camBase = useMemo(() => new THREE.Vector3(0, 1.0, 5.4), []);
-  const lookBase = useMemo(() => new THREE.Vector3(0, 1.0, 0), []);
   const look = useMemo(() => new THREE.Vector3(), []);
   const pointer = useRef(new THREE.Vector2());
   const tmp = useMemo(() => new THREE.Vector3(), []);
@@ -195,15 +194,15 @@ function Earth({ progress, animate, shared, selected, visitor }: {
   }, [shared, invalidate]);
   useEffect(() => () => {
     geometry.dispose();
-    uae.dispose();
+    Object.values(mats).forEach((m) => m.dispose());
     legs.forEach((l) => l.geometry.dispose());
     visitorArc?.geometry.dispose();
-  }, [geometry, uae, legs, visitorArc]);
+  }, [geometry, mats, legs, visitorArc]);
   useEffect(() => { invalidate(); }, [selected, animate, invalidate]);
 
   useFrame((state, delta) => {
-    const g = outer.current;
-    if (!g || !inner.current) return;
+    const g = outer.current, inn = inner.current;
+    if (!g || !inn) return;
     const s = shared.current;
     const t = animate ? state.clock.elapsedTime : 0; // drives the DXB pulse
     const p = progress.get();
@@ -228,40 +227,67 @@ function Earth({ progress, animate, shared, selected, visitor }: {
     const parallax = still ? 0 : 1;
     g.rotation.y = Math.sin(swayT.current * 0.12) * 10 * DEG + pointer.current.x * 3 * DEG * parallax + s.drag.rotY + focusY.current;
     g.rotation.x = pointer.current.y * 2 * DEG * parallax + s.drag.rotX;
-    uniforms.uFade.value = 1 - Math.max(0, p - 0.35) * 1.5;
 
-    // Scroll dive: as the hero scrolls away the camera flies down onto Dubai (skipped under reduced motion).
-    const dive = animate ? THREE.MathUtils.smoothstep(p, 0.02, 0.6) : 0;
-    inner.current.updateWorldMatrix(true, false);
-    tmp.copy(pts.dxb).applyMatrix4(inner.current.matrixWorld);
-    look.copy(lookBase).lerp(tmp, dive);
-    camera.position.copy(camBase).lerp(tmp.clone().multiplyScalar(1.28), dive);
+    // Scroll dive (skipped under reduced motion): from the globe down to an oblique drone shot over Dubai.
+    // The camera's direction is slerped and its distance eased in log space, so the zoom feels steady. The
+    // labels, arcs and satellite leave first; the world's dots give way to the UAE's on the way down.
+    const dive = animate ? THREE.MathUtils.smoothstep(p, 0.02, DIVE_END) : 0;
+    const away = 1 - THREE.MathUtils.smoothstep(dive, 0.02, 0.15);
+    uniforms.uFade.value = 1 - THREE.MathUtils.smoothstep(p, 0.75, 0.95);
+    uniforms.uBoost.value = 1 - THREE.MathUtils.smoothstep(dive, 0.12, 0.3);
+    atmo.uAlpha.value = 0.28 * (1 - THREE.MathUtils.smoothstep(dive, 0.2, 0.5));
+    inn.updateWorldMatrix(true, false);
+    fr.base.copy(burj.base).applyMatrix4(inn.matrixWorld);
+    fr.up.copy(burj.up).transformDirection(inn.matrixWorld);
+    fr.east.copy(burj.east).transformDirection(inn.matrixWorld);
+    fr.north.copy(burj.north).transformDirection(inn.matrixWorld);
+    fr.toPalm.copy(burj.toPalm).transformDirection(inn.matrixWorld);
+    // Up close, the camera drifts round the Burj with the sway, the pointer and a drag.
+    const bearing = (CLOSE.bearing + Math.sin(swayT.current * 0.12) * 8 + pointer.current.x * 4 * parallax) * DEG + s.drag.rotY;
+    const el = (CLOSE.elevation + pointer.current.y * 2 * parallax) * DEG;
+    fr.dir.copy(fr.east).multiplyScalar(Math.sin(bearing)).addScaledVector(fr.north, Math.cos(bearing)).multiplyScalar(Math.cos(el)).addScaledVector(fr.up, Math.sin(el));
+    // Narrower canvases pull back a little so the Palm and the Marina stay in frame.
+    const fit = Math.max(1, 1.9 / (size.width / size.height)) ** 0.7;
+    fr.target.copy(fr.base).addScaledVector(fr.up, CLOSE.look * BURJ_H.close).addScaledVector(fr.toPalm, (CLOSE.pan * fit * R) / 6371);
+    const dist = D0 * Math.pow((CLOSE.distance * fit) / D0, dive);
+    look.copy(LOOK_BASE).lerp(fr.target, (D0 - dist) / (D0 - CLOSE.distance * fit));
+    fr.qs.identity().slerp(fr.q.setFromUnitVectors(DIR0, fr.dir), dive);
+    camera.position.copy(look).addScaledVector(fr.v.copy(DIR0).applyQuaternion(fr.qs), dist);
+    camera.up.set(0, 1, 0).lerp(fr.up, dive).normalize();
     camera.lookAt(look);
+    camera.near = Math.min(0.1, dist * 0.1);
+    camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    scale.current.height = BURJ_H.globe * Math.pow(BURJ_H.close / BURJ_H.globe, dive);
+    scale.current.rise = THREE.MathUtils.smoothstep(dive, 0.75, 1);
 
     // Journey legs draw one after another; the ticker narrates the current leg.
     const elapsed = animate ? state.clock.elapsedTime - s.replayAt : Infinity;
     legs.forEach((line, i) => {
       const f = Math.min(1, Math.max(0, (elapsed - i * LEG) / LEG));
       line.geometry.setDrawRange(0, Math.floor((ARC_STEPS + 1) * f));
+      (line.material as THREE.LineBasicMaterial).opacity = 0.95 * away;
     });
+    if (visitorArc) (visitorArc.material as THREE.LineDashedMaterial).opacity = 0.55 * away;
+    if (markers.current) markers.current.visible = away > 0.3;
     if (s.ticker) {
       const leg = Math.min(JOURNEY.length - 1, Math.max(0, Math.floor(elapsed / LEG)));
       s.ticker.textContent = s.journey[leg] ?? JOURNEY[leg].text;
     }
-    if (pulse.current) {
-      // Sonar ping: the ring grows and fades out, then restarts.
-      const f = animate ? (t * 0.8) % 1 : 0;
-      pulse.current.scale.setScalar(1 + f * 3);
-      (pulse.current.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - f) * (1 - p);
-    }
+    // Sonar pings round the Burj: two staggered rings that keep their size relative to it.
+    pulses.current.forEach((ring, i) => {
+      if (!ring) return;
+      const f = animate ? (t * 0.5 + i * 0.5) % 1 : 0;
+      ring.scale.setScalar((scale.current.height / BURJ_H.globe) * (1 + f * 3));
+      (ring.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - f) * away;
+    });
 
     // Data packets ride each finished arc, like requests heading to Dubai.
     routes.forEach((attr, i) => {
       const m = packets.current[i];
       if (!m) return;
       const drawn = i >= legs.length || elapsed >= (i + 1) * LEG;
-      m.visible = animate && drawn;
+      m.visible = animate && drawn && away > 0.1;
       if (!m.visible) return;
       const k = Math.floor((((t * 0.45 + i * 0.37) % 1) * ARC_STEPS));
       m.position.fromBufferAttribute(attr, k);
@@ -279,8 +305,8 @@ function Earth({ progress, animate, shared, selected, visitor }: {
       tmp.copy(v).applyMatrix4(inner.current!.matrixWorld);
       const visible = tmp.clone().normalize().dot(camDir) < 0.02; // front hemisphere, limb included
       tmp.project(camera);
-      el.style.opacity = visible ? String(1 - p) : "0";
-      el.style.pointerEvents = visible && p < 0.5 ? "auto" : "none";
+      el.style.opacity = visible ? String(away) : "0";
+      el.style.pointerEvents = visible && away > 0.5 ? "auto" : "none";
       el.style.transform = `translate(${((tmp.x + 1) / 2) * size.width + 10 + dx}px, ${((1 - tmp.y) / 2) * size.height - 8 + dy}px)`;
     };
     PLACES.forEach((pl, i) => place(pts[pl.id], s.labels[i], pl.dx, pl.dy));
@@ -290,9 +316,9 @@ function Earth({ progress, animate, shared, selected, visitor }: {
       sat.current.getWorldPosition(tmp);
       const behind = tmp.clone().sub(camera.position).dot(camDir) > camera.position.length() - 0.2
         && tmp.clone().projectOnPlane(camDir).length() < R;
-      sat.current.visible = !behind;
+      sat.current.visible = !behind && away > 0.3;
       tmp.project(camera);
-      const shown = !behind && p < 0.3 && (1 - tmp.y) / 2 < 0.9; // below the horizon rule it would sit under the data row
+      const shown = !behind && away > 0.5 && (1 - tmp.y) / 2 < 0.9; // below the horizon rule it would sit under the data row
       s.satLabel.style.opacity = shown ? "1" : "0";
       s.satLabel.style.pointerEvents = shown ? "auto" : "none";
       const sx = ((tmp.x + 1) / 2) * size.width;
@@ -308,43 +334,37 @@ function Earth({ progress, animate, shared, selected, visitor }: {
       <group rotation={[-(52 - DUBAI.lat) * DEG, 0, 0]}>
         <group ref={inner} rotation={[0, -DUBAI.lon * DEG, 0]}>
           <mesh>
-            <sphereGeometry args={[R * 0.985, 48, 48]} />
+            <sphereGeometry args={[R * 0.985, 64, 64]} />
             <meshBasicMaterial color="#000000" />
           </mesh>
-          <points geometry={geometry}>
-            <shaderMaterial vertexShader={vertex} fragmentShader={fragment} uniforms={uniforms} transparent depthWrite={false} />
-          </points>
-          <points geometry={uae}>
-            <shaderMaterial vertexShader={vertex} fragmentShader={fragment} uniforms={uaeUniforms} transparent depthWrite={false} />
-          </points>
+          <mesh material={mats.atmo}>
+            <sphereGeometry args={[R * 1.05, 64, 64]} />
+          </mesh>
+          <points geometry={geometry} material={mats.earth} />
+          <Dubai scale={scale} sun={uniforms.uSun.value} fade={uniforms.uFade} animate={animate} />
           {legs.map((line, i) => <primitive key={i} object={line} />)}
           {visitorArc && <primitive object={visitorArc} />}
-          {PLACES.map((pl) => (
-            <mesh key={pl.id} position={pts[pl.id]}>
-              <boxGeometry args={pl.id === "dxb" ? [0.09, 0.09, 0.09] : [0.045, 0.045, 0.045]} />
-              <meshBasicMaterial color={pl.id !== "dxb" && pl.id === selected ? "#2e5bff" : "#ffffff"} />
+          {/* Dubai's marker is the Burj itself (Dubai.tsx). The others leave with the labels on the way down. */}
+          <group ref={markers}>
+            {PLACES.filter((pl) => pl.id !== "dxb").map((pl) => (
+              <mesh key={pl.id} position={pts[pl.id]}>
+                <boxGeometry args={[0.045, 0.045, 0.045]} />
+                <meshBasicMaterial color={pl.id === selected ? "#2e5bff" : "#ffffff"} />
+              </mesh>
+            ))}
+            {visitorPos && (
+              <mesh position={visitorPos}>
+                <boxGeometry args={[0.04, 0.04, 0.04]} />
+                <meshBasicMaterial color="#ffffff" />
+              </mesh>
+            )}
+          </group>
+          {[0, 1].map((i) => (
+            <mesh key={i} ref={(m) => { pulses.current[i] = m; }} position={burj.base} quaternion={ringTilt}>
+              <ringGeometry args={[0.08, 0.1, 4, 1]} />
+              <meshBasicMaterial color="#ffffff" transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} />
             </mesh>
           ))}
-          {visitorPos && (
-            <mesh position={visitorPos}>
-              <boxGeometry args={[0.04, 0.04, 0.04]} />
-              <meshBasicMaterial color="#ffffff" />
-            </mesh>
-          )}
-          <mesh ref={pulse} position={pts.dxb} quaternion={ringTilt}>
-            <ringGeometry args={[0.08, 0.1, 4, 1]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.8} side={THREE.DoubleSide} depthWrite={false} />
-          </mesh>
-          {towers.map((tw, i) => (
-            <mesh key={i} position={tw.pos} quaternion={tw.quat}>
-              <boxGeometry args={[0.014, tw.h, 0.014]} />
-              <meshBasicMaterial color="#ffffff" />
-            </mesh>
-          ))}
-          <mesh position={beamPos} quaternion={beamTilt}>
-            <boxGeometry args={[0.01, 0.8, 0.01]} />
-            <shaderMaterial vertexShader={beamVertex} fragmentShader={beamFragment} uniforms={beamUniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
-          </mesh>
           {routes.map((_, i) => (
             <mesh key={i} ref={(m) => { packets.current[i] = m; }} visible={false}>
               <boxGeometry args={[0.035, 0.035, 0.035]} />
@@ -420,9 +440,9 @@ export default function Globe3D({ progress, animate }: { progress: MotionValue<n
     >
       <Canvas
         aria-hidden="true"
-        dpr={[1, 1.5]}
+        dpr={[1, 2]}
         frameloop={animate ? "always" : "demand"}
-        camera={{ position: [0, 1.0, 5.4], fov: 40 }}
+        camera={{ position: [0, 1.0, 5.4], fov: 40, near: 0.1, far: 40 }}
         onCreated={({ camera, clock: c }) => { camera.lookAt(0, 1.0, 0); clock.current = c; }}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       >
