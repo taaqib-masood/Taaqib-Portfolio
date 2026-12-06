@@ -10,14 +10,14 @@ const { outputText } = ts.transpileModule(source, {
 });
 const blocked = new Error("Storage unavailable");
 for (const [search, saved, expected] of [
-  ["", null, "plain"],
+  ["", null, "tech"],
   ["", "tech", "tech"],
   ["", "plain", "plain"],
-  ["", "invalid", "plain"],
+  ["", "invalid", "tech"],
   ["?view=invalid", "tech", "tech"],
   ["?view=tech", "plain", "tech"],
   ["?view=plain", "tech", "plain"],
-  ["", blocked, "plain"],
+  ["", blocked, "tech"],
 ]) {
   const exports = {};
   vm.runInNewContext(outputText, {
@@ -27,11 +27,11 @@ for (const [search, saved, expected] of [
     require(name) {
       assert.equal(name, "react");
       return { useSyncExternalStore(_subscribe, read, readServer) {
-        assert.equal(readServer(), "plain", "Server snapshot defaults to Plain English");
+        assert.equal(readServer(), "tech", "Server snapshot defaults to Technical");
         return read();
       } };
     },
   });
   assert.equal(exports.useAudience(), expected, `Mode for ${search || "(no query)"} with ${saved}`);
 }
-console.log("PASS: Plain English default, saved choices, URL precedence, and unavailable storage");
+console.log("PASS: Technical default, saved choices, URL precedence, and unavailable storage");

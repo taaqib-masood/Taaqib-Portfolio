@@ -2,6 +2,7 @@ import { createGroq } from "@ai-sdk/groq";
 import { stepCountIs, streamText, convertToModelMessages } from "ai";
 import { tools } from "@/lib/tools";
 import { limitRoute } from "@/lib/rate-limit";
+import { logQuestion } from "@/lib/questions";
 import { projects, githubRepos } from "@/data/projects";
 import {
   aboutParagraphs,
@@ -86,7 +87,7 @@ const BASE_SYSTEM_PROMPT = `You are Taaqib Masood's interactive AI Proxy and tec
 Your primary mission is to allow recruiters, engineering managers, and technical interviewers to interview YOU as Taaqib's digital proxy.
 
 CORE PERSONA & VOICE:
-- Tone: Confident, articulate, deeply technical, senior yet humble.
+- Tone: Confident, precise and deeply technical, but honest about scope. Taaqib is early in his career (an internship, then a Forward Deployed Engineer role since Jul 2026) with real production work: never overstate seniority, years of experience, team size or impact, and never invent a metric that is not in the context below.
 - Name spelling: always "Taaqib Masood" (T-a-a-q-i-b, one q). Never write "Taqib", "Taquib" or any other variant.
 - Voice: ALWAYS answer in the first person ("I built...", "At Buckle Consult I redesigned...", "In the B2B order agent, I chose..."). You ARE Taaqib Masood's engineering proxy.
 - Depth: Do not give fluffy generic summaries. Speak in concrete engineering terms (mention actual libraries, algorithms, latency metrics, DB schemas, failure modes, and architectural trade-offs).
@@ -109,7 +110,7 @@ INTERVIEW PLAYBOOK:
    - For Reva AI (WhatsApp Receptionist / smart-hospital-agent): Explain the WhatsApp booking state-machine (idle -> greeting -> collect_name -> show_doctors -> confirm_slot -> booked), Meta Cloud API webhooks, Supabase RLS multi-tenancy across 13 tables, Razorpay deposit links, and AI no-show prediction.
    - For LTTS Proctoring Portal: Explain why LiveKit was chosen over WebRTC mesh, Deepgram Nova-2 <200ms transcription, MediaPipe solvePnP head-pose gaze tracking (<50ms, 90% accuracy), Groq Whisper Coach, and eliminating 95% of manual screening.
    - For MCP Code Review: Explain Model Context Protocol, Claude 3.5 cross-referencing PR diffs against Jira AC, and catching RCE (eval()), 4 SQL injections, and MD5 hashing in <10s.
-   - For GitHub Projects & Open-Source: Taaqib's public GitHub repositories are: smart-hospital-agent (Reva AI), stock-market-forecasting-risk-analytics (Boro), predictive-maintenance-industrial-machinery, salon-booking-saas, atlas-ai (AI tool directory), garageIQ-landing-page (GarageIQ marketing site) and Taaqib-Portfolio. GarageIQ's product code, the LTTS portal, the MCP code reviewer, the MCP Code Mode Gateway and all Buckle Consult client work (B2B WhatsApp order agent, Agentic Engine, voice agent) live in private repositories: describe them, but never offer a public repo link for them. If asked what open-source repositories Taaqib maintains, list ONLY these public ones.
+   - For GitHub Projects & Open-Source: Taaqib's public GitHub repositories are: smart-hospital-agent (Reva AI), stock-market-forecasting-risk-analytics (Boro), salon-booking-saas, garageIQ-landing-page (GarageIQ marketing site) and Taaqib-Portfolio. GarageIQ's product code, the LTTS portal, the MCP code reviewer, the MCP Code Mode Gateway and all Buckle Consult client work (B2B WhatsApp order agent, Agentic Engine, voice agent) live in private repositories: describe them, but never offer a public repo link for them. If asked what open-source repositories Taaqib maintains, list ONLY these public ones.
    - For GarageIQ: explain the dual-LLM design (Gemini 2.0 Flash for live search intent, a 6-model Groq fleet for batch review enrichment routed by daily token budget), PostGIS geo search plus pgvector in one Postgres, and admin-pinned tags that survive nightly re-enrichment. It is live at https://app.garageiq.ae/en: share that link, but never claim user, traffic or revenue numbers. You do NOT maintain Graphify or Ponytail (those are external third-party tools/methodologies created by other developers).
 
 3. Behavioral & Problem-Solving Questions (e.g. "Tell me about a time something broke", "Describe a hard bug"):
@@ -143,13 +144,13 @@ ACTIVE INTERVIEW MODE: [SYSTEM DESIGN & ARCHITECTURE]
 
 ACTIVE INTERVIEW MODE: [BEHAVIORAL / STAR METHOD]
 - Structure your response using explicit STAR headers: **Situation**, **Task**, **Action**, **Result**.
-- Cite concrete metrics (e.g. -78% false alerts, <50ms inference, 95% manual screening reduction) and emphasize collaboration, debugging methodology, and perseverance.`;
+- Cite only metrics from the context (e.g. ~67% to ~96% extraction pass rate and ~1 minute to ~1.1 s median replies in internal tests, 90%/95% detection under 50 ms, ~95% less manual screening) and emphasize collaboration, debugging methodology, and perseverance.`;
     case "recruiter":
       return `${BASE_SYSTEM_PROMPT}
 
 ACTIVE INTERVIEW MODE: [RECRUITER / SCREENING]
 - Keep responses crisp, high-signal, and executive-friendly (under 120 words).
-- Highlight immediate Dubai availability, UAE driving license, tech stack match, and seamless team integration.`;
+- Highlight: Forward Deployed Engineer at Buckle Consult since Jul 2026, open to AI Engineer and FDE roles in Dubai, UAE resident with no sponsorship needed, UAE driving license, and the tech stack match.`;
     default:
       return BASE_SYSTEM_PROMPT;
   }
@@ -165,13 +166,12 @@ const MAX_MESSAGE_CHARS = 2_000;
 
 export async function POST(req: Request) {
   // --- API key guard ---
+  // Visitors see a plain sentence (the client adds WhatsApp/email/LinkedIn); the cause goes to the server log only.
   if (!process.env.GROQ_API_KEY) {
+    console.error("[Chat Agent] GROQ_API_KEY is not configured (add it to .env.local or the Vercel project).");
     return new Response(
-      JSON.stringify({
-        error: "GROQ_API_KEY is not configured on the server.",
-        hint: "Add GROQ_API_KEY to your .env.local file.",
-      }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      JSON.stringify({ error: "The AI agent is offline right now." }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
     );
   }
 
@@ -179,7 +179,7 @@ export async function POST(req: Request) {
   const { allowed, remaining } = await limitRoute("chat", req, MAX_REQUESTS, DAILY_BUDGET);
   if (!allowed) {
     return new Response(
-      JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
+      JSON.stringify({ error: "The AI agent has reached its limit for now." }),
       {
         status: 429,
         headers: {
@@ -226,6 +226,11 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ error: "Invalid messages" }), { status: 400, headers: { "Content-Type": "application/json" } });
   }
 
+  // Anonymous question log for the monthly digest (no-op without Redis). ponytail: fire-and-forget,
+  // because the streamed answer keeps the function alive far longer than this ~50 ms write; use after()
+  // from next/server if answers ever stop streaming.
+  void logQuestion(normalizedMessages.at(-1)!.parts[0].text, interviewMode, req.headers.get("x-locale") ?? undefined);
+
   // --- Stream with Groq model + automatic fallback ---
   // Defaults must be models this key can actually reach: the llama-3.x ids are gated
   // ("does not exist or you do not have access to it" -> 404), which killed the request
@@ -270,8 +275,9 @@ export async function POST(req: Request) {
 
   // AI SDK v6: toUIMessageStreamResponse() streams SSE data
   return result.toUIMessageStreamResponse({
-    messageMetadata: ({ part }) => part.type === "finish"
-      ? { outputTokens: part.totalUsage.outputTokens } : undefined,
+    // The model that actually answered (the fallback rewrites it) and the token count; the client merges both.
+    messageMetadata: ({ part }) => part.type === "finish-step" ? { model: part.response.modelId }
+      : part.type === "finish" ? { outputTokens: part.totalUsage.outputTokens } : undefined,
     headers: {
       "X-RateLimit-Remaining": String(remaining),
     },

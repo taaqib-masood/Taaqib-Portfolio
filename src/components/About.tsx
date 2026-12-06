@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { aboutParagraphs } from "@/data/resume";
 import { projects } from "@/data/projects";
@@ -8,7 +8,6 @@ import { ParallaxNumber } from "@/components/ParallaxNumber";
 import { VerticalLine } from "@/components/VerticalLine";
 import { TokenText } from "@/components/TokenText";
 import { CountUp } from "@/components/CountUp";
-import { getGithubFeed } from "@/lib/github-feed";
 import { useT } from "@/components/LocaleProvider";
 
 export function About() {
@@ -21,10 +20,6 @@ export function About() {
   const y = useTransform(scrollYProgress, [0, 1], ["15%", "0%"]);
 
   const numProjects = projects.length;
-  // 6 spoken languages (English, Hindi, Urdu, Tamil, Malayalam, Arabic)
-  const numLanguages = 6;
-  const [contributions, setContributions] = useState<number | null>(null);
-  useEffect(() => { getGithubFeed().then((f) => setContributions(f.contributions?.total ?? null)); }, []);
 
   return (
     <section ref={containerRef} id="about" className="max-w-[1440px] mx-auto border-b border-border overflow-hidden">
@@ -78,21 +73,22 @@ export function About() {
           className="lg:col-span-4 flex flex-col bg-surface"
         >
           <div className="grid grid-cols-2 lg:grid-cols-1 h-full">
-            <div className="p-6 md:p-8 border-r lg:border-r-0 lg:border-b border-border flex flex-col justify-center">
-              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={96} suffix="%" /></span>
+            {/* Outcomes only, and nothing fetched: a tile can never show "--". */}
+            <div className="p-6 md:p-8 border-r border-b lg:border-r-0 border-border flex flex-col justify-center">
+              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={96} prefix="~" suffix="%" /></span>
               <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Order-agent test pass rate")}</span>
             </div>
-            <div className="p-6 md:p-8 border-b lg:border-b border-border flex flex-col justify-center">
-              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={numProjects} /></span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Shipped Projects")}</span>
+            <div className="p-6 md:p-8 border-b border-border flex flex-col justify-center">
+              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] mb-2"><CountUp value={1.1} prefix="~" suffix=" s" decimals={1} /></span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Median reply · order agent tests")}</span>
             </div>
             <div className="p-6 md:p-8 border-r lg:border-r-0 lg:border-b border-border flex flex-col justify-center">
-              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2">{contributions === null ? "--" : <CountUp value={contributions} />}</span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("GitHub Contributions / Yr")}</span>
+              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={117} /></span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Speakers in my STT benchmark")}</span>
             </div>
             <div className="p-6 md:p-8 flex flex-col justify-center">
-              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={numLanguages} /></span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Languages Spoken")}</span>
+              <span className="text-[32px] md:text-[48px] font-bold leading-[1] tracking-[-0.03em] uppercase mb-2"><CountUp value={numProjects} /></span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-outline">{t("Projects")}</span>
             </div>
           </div>
         </motion.div>

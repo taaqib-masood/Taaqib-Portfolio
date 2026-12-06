@@ -70,6 +70,7 @@ export const contact = {
   location: "Dubai, United Arab Emirates",
   linkedin: "https://www.linkedin.com/in/taaqib-masood",
   github: "https://github.com/taaqib-masood",
+  whatsapp: "https://wa.me/971501330057",
   liveDemo: "https://stocks-proj.netlify.app",
   residency: "Dubai, UAE · UAE resident, no visa sponsorship needed · Open to AI Engineer / FDE roles",
   workStatus: "UAE resident · no sponsorship needed",

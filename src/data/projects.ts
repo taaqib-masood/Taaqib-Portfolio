@@ -53,19 +53,6 @@ export const githubRepos: GithubRepoInfo[] = [
     ]
   },
   {
-    name: "predictive-maintenance-industrial-machinery",
-    title: "Predictive Maintenance of Industrial Machinery",
-    description: "Hybrid AI system integrating GBM, LSTM, and CNN under a confidence-weighted meta-controller for turbofan engine degradation forecasting on NASA CMAPSS dataset.",
-    language: "Python",
-    url: "https://github.com/taaqib-masood/predictive-maintenance-industrial-machinery",
-    category: "ML & Edge AI",
-    highlights: [
-      "MAE 15.31 and RMSE 17.22, outperforming each model on its own",
-      "Processes vibration and thermal sensor telemetry across time and frequency domains (FFT)",
-      "Quantized and converted to TensorFlow Lite for low-latency inference on edge devices"
-    ]
-  },
-  {
     name: "salon-booking-saas",
     title: "Salon Booking SaaS (UAE)",
     description: "Production-grade multi-tenant salon management platform tailored for UAE businesses with bilingual EN/AR interface and RTL layout.",
@@ -77,20 +64,6 @@ export const githubRepos: GithubRepoInfo[] = [
       "UAE VAT-compliant payments via Stripe and Square POS",
       "Redis + BullMQ asynchronous job queues for SMS/WhatsApp reminders",
       "Containerized with Docker and orchestrated with Kubernetes; Terraform-provisioned infra"
-    ]
-  },
-  {
-    name: "atlas-ai",
-    title: "Atlas AI: AI Tool Directory",
-    description: "Production AI tool directory: 91 curated tools across 13 categories, explainable recommendations, favorites, dashboard, and an admin workflow with a full change-history ledger. Zero runtime dependencies.",
-    language: "JavaScript",
-    url: "https://github.com/taaqib-masood/atlas-ai",
-    category: "Full-Stack",
-    highlights: [
-      "Server-rendered Node.js (>= 22.5) with zero runtime dependencies and no build step",
-      "Built-in SQLite (node:sqlite) with an automatic JSON-file fallback behind one DAO interface",
-      "scrypt password hashing, sessions, CSRF protection and rate-limited auth, all hand-rolled",
-      "Explainable rule-based recommender that shows why each tool was suggested"
     ]
   },
   {

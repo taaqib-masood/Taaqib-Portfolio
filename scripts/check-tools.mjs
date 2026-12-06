@@ -21,7 +21,7 @@ const cases = {
   reva: "smart-hospital-agent",
   ltts: "ltts-proctoring-portal",
   stock: "stock-forecasting-risk",
-  "atlas-ai": "atlas-ai",
+  garageiq: "garageiq",
 };
 for (const [q, want] of Object.entries(cases)) assert.equal(await slugOf(q), want, q);
 console.log(`PASS: get_project resolves ${Object.keys(cases).length} queries to the right project`);

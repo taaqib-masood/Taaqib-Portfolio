@@ -74,9 +74,9 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
 
               <Command.Group heading="Navigation" className="text-[10px] uppercase font-bold tracking-widest text-outline px-2 py-3">
                 <Item onSelect={() => runCommand(() => scrollTo("hero"))} icon={<User />} label="Hero" />
+                <Item onSelect={() => runCommand(() => scrollTo("experience"))} icon={<Briefcase />} label="Experience" />
                 <Item onSelect={() => runCommand(() => scrollTo("projects"))} icon={<Code2 />} label="Projects" />
                 <Item onSelect={() => runCommand(() => scrollTo("skills"))} icon={<Terminal />} label="Skills" />
-                <Item onSelect={() => runCommand(() => scrollTo("experience"))} icon={<Briefcase />} label="Experience" />
               </Command.Group>
 
               <Command.Separator className="my-2 h-px bg-border" />

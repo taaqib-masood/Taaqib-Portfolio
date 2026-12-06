@@ -71,13 +71,13 @@ export function Contact() {
       <Toaster position="bottom-right" className="rounded-none border-border" />
       {/* Header */}
       <div className="relative grid grid-cols-1 lg:grid-cols-12 border-b border-border overflow-hidden">
-        <ParallaxNumber number="08" />
+        <ParallaxNumber number="07" />
         <div className="lg:col-span-4 p-6 md:p-8 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-center">
           <h2 className="relative z-10 text-[24px] md:text-[48px] font-bold uppercase tracking-[-0.03em] leading-[1]"><TokenText text="Contact" /></h2>
         </div>
         <div className="lg:col-span-8 p-6 md:p-8 bg-surface-container-low flex flex-col justify-center">
           <p className="text-[16px] leading-[1.5] uppercase font-semibold tracking-widest text-on-surface-variant">
-            {t("Open to engineering roles and freelance builds. Based in Dubai.")}
+            {t("Hiring for an AI Engineer or FDE role? Message me here or on WhatsApp. Based in Dubai.")}
           </p>
         </div>
       </div>

@@ -26,7 +26,7 @@ export function BusinessServices() {
     <section id="services" aria-labelledby="services-title" className="max-w-[1440px] mx-auto border-b border-border">
       <div className="grid grid-cols-1 lg:grid-cols-12 border-b border-border">
         <div className="lg:col-span-4 p-6 md:p-8 lg:border-r border-border">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-surface-variant mb-3">01 / {t("For businesses")}</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-surface-variant mb-3">08 / {t("For businesses")}</p>
           <h2 id="services-title" className="text-[24px] md:text-[40px] font-bold uppercase tracking-[-0.03em] leading-[1]">{t("Services")}</h2>
         </div>
         <div className="lg:col-span-8 p-6 md:p-8 flex flex-col justify-between gap-6 bg-surface">
