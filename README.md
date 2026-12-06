@@ -182,7 +182,7 @@ EN/AR salon platform with real-time scheduling, commissions, loyalty, WhatsApp r
 | 1 | **Design system** | Black/white Swiss brutalist grid, cobalt accent, hairline borders, no rounded corners |
 | 2 | **Architecture** | Next.js App Router, lazy-mounted sections, nonce-based strict CSP |
 | 3 | **Motion** | Framer Motion with `reducedMotion="user"` respected everywhere |
-| 4 | **Scroll cinematics** | Pinned horizontal experience timeline, parallax section numbers |
+| 4 | **Scroll cinematics** | Parallax section numbers, a scroll-driven project scene and a camera dive into Dubai |
 | 5 | **3D** | three.js point-cloud globe in the hero and a project "embedding space", WebGL-gated |
 | 6 | **Bilingual** | Full Arabic version with RTL layout; a check fails if any string lacks a translation |
 | 7 | **Two audiences** | Technical and Plain-English modes for every project |
