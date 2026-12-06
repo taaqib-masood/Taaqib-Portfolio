@@ -23,12 +23,12 @@ const GITHUB_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 export const tools = {
   get_project: tool({
     description:
-      "Fetch detailed information about any of Taaqib's portfolio or GitHub projects. Accepts any slug, alias, or title, including 'b2b-whatsapp-order-agent', 'agentic-engine', 'voice-router', 'mcp-code-mode-gateway', 'reva-ai', 'ltts-proctoring-portal', 'mcp-code-review-pipeline', 'stock-forecasting-risk', 'salon-booking-saas', 'garageiq', 'atlas-ai', etc.",
+      "Fetch detailed information about any of Taaqib's portfolio or GitHub projects. Accepts any slug, alias, or title, including 'b2b-whatsapp-order-agent', 'agentic-engine', 'voice-router', 'mcp-code-mode-gateway', 'reva-ai', 'ltts-proctoring-portal', 'mcp-code-review-pipeline', 'stock-forecasting-risk', 'salon-booking-saas', 'garageiq', etc.",
     inputSchema: z.object({
       slug: z
         .string()
         .describe(
-          "Project slug, alias, or title (e.g. 'b2b-whatsapp-order-agent', 'voice agent', 'reva-ai', 'ltts', 'mcp', 'stock', 'salon', 'atlas')"
+          "Project slug, alias, or title (e.g. 'b2b-whatsapp-order-agent', 'voice agent', 'reva-ai', 'ltts', 'mcp', 'stock', 'salon', 'garageiq')"
         ),
     }),
     execute: async (params: { slug?: string; project?: string; project_name?: string; name?: string }): Promise<string> => {
