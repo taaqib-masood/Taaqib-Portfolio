@@ -52,10 +52,10 @@ export function EmbeddingSection({ projects, activeSkill, onAskAgent }: {
       <div className="sticky top-0 h-screen overflow-hidden bg-background">
         {supported && !reduced && <EmbeddingSpace projects={projects} activeSkill={activeSkill} progress={scrollYProgress} animate={animate} />}
 
-        {/* Keep scene labels below the fixed page controls at every desktop width. */}
-        <div className="absolute inset-x-0 top-[84px] flex flex-col gap-1 px-8 py-2 border-y border-border bg-background/80 font-mono text-[11px] leading-4 uppercase tracking-[0.16em] text-on-surface-variant">
-          <span>{t("Latent space")} · {projects.length} {t("nodes")} · {t("edges = shared stack")}</span>
-          <span className={`text-end ${activeSkill ? "text-primary" : ""}`}>
+        {/* Scene labels on one line at the very top, so the fixed page controls (3rem down) sit just below them. */}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-6 px-8 py-2 border-b border-border bg-background/80 font-mono text-[11px] leading-4 uppercase tracking-[0.16em] text-on-surface-variant">
+          <span className="truncate">{t("Latent space")} · {projects.length} {t("nodes")} · {t("edges = shared stack")}</span>
+          <span className={`shrink-0 ${activeSkill ? "text-primary" : ""}`}>
             {activeSkill ? `${t("Query")} “${activeSkill}” · ${matchCount}/${projects.length} ${t("match")}` : t("Select a skill below to query")}
           </span>
         </div>
