@@ -275,8 +275,9 @@ export async function POST(req: Request) {
 
   // AI SDK v6: toUIMessageStreamResponse() streams SSE data
   return result.toUIMessageStreamResponse({
-    messageMetadata: ({ part }) => part.type === "finish"
-      ? { outputTokens: part.totalUsage.outputTokens } : undefined,
+    // The model that actually answered (the fallback rewrites it) and the token count; the client merges both.
+    messageMetadata: ({ part }) => part.type === "finish-step" ? { model: part.response.modelId }
+      : part.type === "finish" ? { outputTokens: part.totalUsage.outputTokens } : undefined,
     headers: {
       "X-RateLimit-Remaining": String(remaining),
     },

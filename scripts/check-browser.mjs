@@ -32,7 +32,7 @@ await page.route('**/api/chat/stream', async route => {
     { type: 'text-delta', id: 'text-1', delta: 'Mock portfolio answer.' },
     { type: 'text-end', id: 'text-1' },
   );
-  chunks.push({ type: 'finish-step' }, { type: 'finish', ...(scenario === 'success' ? { messageMetadata: { outputTokens: 12 } } : {}) });
+  chunks.push({ type: 'finish-step' }, { type: 'message-metadata', messageMetadata: { model: 'openai/gpt-oss-20b' } }, { type: 'finish', ...(scenario === 'success' ? { messageMetadata: { outputTokens: 12 } } : {}) });
   await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' }, body: chunks.map(chunk => `data: ${JSON.stringify(chunk)}\n\n`).join('') + 'data: [DONE]\n\n' });
 });
 try {
@@ -52,6 +52,10 @@ try {
   await page.getByText('Mock portfolio answer.', { exact: true }).waitFor();
   await page.getByRole('list', { name: 'Tool activity' }).getByText('✓ complete', { exact: true }).waitFor();
   await page.getByTestId('agent-metrics').filter({ hasText: /complete.*FIRST TEXT \d+ms.*AVG.*tok\/s/ }).waitFor();
+  // Under the hood: the trace lists the tool call, its chip settles, and the answer names the model that wrote it.
+  await page.getByLabel('Request trace').getByText('▸ get_project()', { exact: true }).waitFor();
+  await page.getByRole('list', { name: 'Agent tools' }).getByRole('listitem').filter({ hasText: 'get_project()' }).filter({ hasText: 'complete' }).waitFor();
+  await page.locator('#agent').getByText('gpt-oss-20b', { exact: true }).waitFor();
   for (const [next, label] of [['tool-error', '× failed'], ['interrupted', '· interrupted']]) {
     scenario = next;
     await input.fill(`Test ${next}`);
