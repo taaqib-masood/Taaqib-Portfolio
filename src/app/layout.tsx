@@ -38,11 +38,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Taaqib Masood | AI Engineer",
-  description: "AI engineer building systems where the model isn't the demo, it's the infrastructure. LLM Agents, RAG, MCP, Full-Stack.",
+  title: "Taaqib Masood | Forward Deployed AI Engineer",
+  description: "Forward Deployed Engineer making AI dependable for real businesses: WhatsApp and voice agents, LLM routing, MCP. Dubai, UAE.",
   openGraph: {
-    title: "Taaqib Masood | AI Engineer",
-    description: "AI engineer building systems where the model isn't the demo, it's the infrastructure.",
+    title: "Taaqib Masood | Forward Deployed AI Engineer",
+    description: "Forward Deployed Engineer making AI dependable for real businesses: WhatsApp and voice agents, LLM routing, MCP.",
     url: siteUrl,
     siteName: "Taaqib Masood",
     locale: "en_US",
@@ -58,8 +58,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Taaqib Masood | AI Engineer",
-    description: "AI engineer building systems where the model isn't the demo, it's the infrastructure.",
+    title: "Taaqib Masood | Forward Deployed AI Engineer",
+    description: "Forward Deployed Engineer making AI dependable for real businesses: WhatsApp and voice agents, LLM routing, MCP.",
     images: ["/og-image.jpg"],
   },
 };

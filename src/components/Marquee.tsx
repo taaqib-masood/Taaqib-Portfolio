@@ -23,10 +23,10 @@ export function Marquee() {
         style={{ x }}
         className="flex whitespace-nowrap text-[12px] font-bold uppercase tracking-[0.2em] text-foreground"
       >
-        <span className="px-4">{t("AI ENGINEER · LLM AGENTS · RAG · MCP · DUBAI ·")}</span>
-        <span className="px-4">{t("AI ENGINEER · LLM AGENTS · RAG · MCP · DUBAI ·")}</span>
-        <span className="px-4">{t("AI ENGINEER · LLM AGENTS · RAG · MCP · DUBAI ·")}</span>
-        <span className="px-4">{t("AI ENGINEER · LLM AGENTS · RAG · MCP · DUBAI ·")}</span>
+        <span className="px-4">{t("FORWARD DEPLOYED ENGINEER · AI AGENTS · MCP · VOICE AI · DUBAI ·")}</span>
+        <span className="px-4">{t("FORWARD DEPLOYED ENGINEER · AI AGENTS · MCP · VOICE AI · DUBAI ·")}</span>
+        <span className="px-4">{t("FORWARD DEPLOYED ENGINEER · AI AGENTS · MCP · VOICE AI · DUBAI ·")}</span>
+        <span className="px-4">{t("FORWARD DEPLOYED ENGINEER · AI AGENTS · MCP · VOICE AI · DUBAI ·")}</span>
       </motion.div>
     </div>
   );

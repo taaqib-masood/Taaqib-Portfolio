@@ -24,7 +24,7 @@ const GithubIcon = ({ className }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
 );
 
-const categories = ["All", "AI/LLM", "Full-Stack", "ML", "Edge"];
+const categories = ["All", "AI/LLM", "Full-Stack", "ML"];
 
 function getMetricTooltip(metric: string): string | null {
   if (metric.includes("gaze-tracking")) return "MediaPipe Face Landmarker + solvePnP head-pose";
@@ -32,7 +32,6 @@ function getMetricTooltip(metric: string): string | null {
   if (metric.includes("security issues")) return "Static analysis via Claude MCP agent cross-referencing Jama specs";
   if (metric.includes("risk rules")) return "Real-time portfolio delta tracking and regime-switching gates";
   if (metric.includes("UAE VAT-compliant payments")) return "Stripe Connect + Square POS API integration";
-  if (metric.includes("TensorFlow Lite")) return "Quantized models for edge deployment";
   return null;
 }
 
@@ -100,12 +99,12 @@ export function Projects({ onAskAgent, activeSkill }: { onAskAgent?: (title: str
         onAskAgent={handleAgentClick}
       />
 
-      {/* Grid: flat so type stays pixel-sharp; depth only on hover */}
+      {/* Grid: flat so type stays pixel-sharp; depth only on hover. Wide cards + 2x2 GarageIQ + the 3-wide terminal fill 5 full rows of 4. */}
       <div style={{ perspective: "1200px" }}>
       <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4" style={{ transformStyle: "preserve-3d" }}>
         <AnimatePresence mode="popLayout">
           {filteredProjects.map((project, idx) => {
-            const isFeature = ["garageiq", "ltts-proctoring-portal", "mcp-code-review-pipeline"].includes(project.slug);
+            const isFeature = ["b2b-whatsapp-order-agent", "agentic-engine", "garageiq", "ltts-proctoring-portal", "mcp-code-mode-gateway"].includes(project.slug);
             const matchesSkill = activeSkill ? project.stack.includes(activeSkill) : true;
             const isFaded = activeSkill && !matchesSkill;
             
