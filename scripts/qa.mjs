@@ -14,7 +14,8 @@ const OFFLINE = [
 ];
 const steps = [
   ["lint", "npx next lint"],
-  ["types", "npx tsc --noEmit"],
+  // Route types are regenerated first: types left by an older build can name routes that no longer exist.
+  ["types", "rm -rf .next/types && npx next typegen && npx tsc --noEmit"],
   ...OFFLINE.map((s) => [s, node(s)]),
   ["agent graders", `${node("qa-agent")} --self-test`], // the real-model run itself is npm run qa:agent
   ...(process.env.RESEND_API_KEY ? [["check-mail", node("check-mail")]] : []), // needs a real key

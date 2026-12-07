@@ -1,6 +1,6 @@
 import { streamText } from "ai";
-import { createGroq } from "@ai-sdk/groq";
 import { limitRoute } from "@/lib/rate-limit";
+import { logModelError, modelWithFallback } from "@/lib/llm";
 import { PLAYGROUND_PRESETS, DEFAULT_PRESET } from "@/lib/playground-presets";
 
 export const maxDuration = 30; // max duration for edge
@@ -46,10 +46,11 @@ function sanitizeMessages(raw: unknown): ModelMessage[] | null {
 }
 
 export async function POST(req: Request) {
-  if (!process.env.GROQ_API_KEY) {
+  if (!process.env.GROQ_API_KEY && !process.env.OPENROUTER_API_KEY) {
+    console.error("[Playground] Neither GROQ_API_KEY nor OPENROUTER_API_KEY is configured.");
     return new Response(
-      JSON.stringify({ error: "GROQ_API_KEY is not configured on the server." }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      JSON.stringify({ error: "The playground is offline right now." }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
     );
   }
 
@@ -104,44 +105,25 @@ export async function POST(req: Request) {
       : MAX_TOKENS;
 
   // Fixed, not GROQ_MODEL: keeps playground traffic off the chat agent's primary model quota.
-  const PRIMARY_MODEL = "openai/gpt-oss-120b";
-  const FALLBACK_MODEL = "openai/gpt-oss-20b";
-  const groq = createGroq({
-    apiKey: process.env.GROQ_API_KEY,
-    fetch: async (url: string | URL | Request, opts?: RequestInit) => {
-      const res = await globalThis.fetch(url, opts);
-      if (res.ok) return res;
-      // Only a missing model or a provider outage justifies a second model; 400/429 would just spend its quota too.
-      if ((res.status === 404 || res.status >= 500) && opts?.body) {
-        const body = JSON.parse(opts.body as string);
-        if (body.model !== FALLBACK_MODEL) {
-          console.warn(`[Groq] ${body.model} returned ${res.status}, falling back to ${FALLBACK_MODEL}`);
-          body.model = FALLBACK_MODEL;
-          return globalThis.fetch(url, { ...opts, body: JSON.stringify(body) });
-        }
-      }
-      return res;
-    },
-  });
+  const { model } = modelWithFallback("openai/gpt-oss-120b", "openai/gpt-oss-20b");
 
   try {
     const result = streamText({
-      model: groq(PRIMARY_MODEL),
+      model,
+      maxRetries: 0, // the provider chain in src/lib/llm.ts is the retry policy
       system: systemPrompt,
       messages,
       temperature,
       maxOutputTokens: maxTokens,
+      onError: ({ error }) => logModelError("Playground", error), // replaces the SDK's default, which logs the whole request
     });
 
     return result.toUIMessageStreamResponse({
       headers: { "X-RateLimit-Remaining": String(remaining) },
-      onError: (error) => {
-        console.error("Playground API error:", error);
-        return "An error occurred while generating the response.";
-      },
+      onError: () => "An error occurred while generating the response.",
     });
   } catch (error) {
-    console.error("Playground API error:", error);
+    logModelError("Playground", error);
     return new Response(JSON.stringify({ error: "Internal Server Error" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

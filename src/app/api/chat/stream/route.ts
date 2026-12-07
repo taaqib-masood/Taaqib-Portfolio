@@ -1,5 +1,5 @@
-import { createGroq } from "@ai-sdk/groq";
 import { stepCountIs, streamText, convertToModelMessages } from "ai";
+import { logModelError, modelWithFallback } from "@/lib/llm";
 import { tools } from "@/lib/tools";
 import { limitRoute } from "@/lib/rate-limit";
 import { logQuestion } from "@/lib/questions";
@@ -168,8 +168,8 @@ const MAX_MESSAGE_CHARS = 2_000;
 export async function POST(req: Request) {
   // --- API key guard ---
   // Visitors see a plain sentence (the client adds WhatsApp/email/LinkedIn); the cause goes to the server log only.
-  if (!process.env.GROQ_API_KEY) {
-    console.error("[Chat Agent] GROQ_API_KEY is not configured (add it to .env.local or the Vercel project).");
+  if (!process.env.GROQ_API_KEY && !process.env.OPENROUTER_API_KEY) {
+    console.error("[Chat Agent] Neither GROQ_API_KEY nor OPENROUTER_API_KEY is configured (add one to .env.local or the Vercel project).");
     return new Response(
       JSON.stringify({ error: "The AI agent is offline right now." }),
       { status: 503, headers: { "Content-Type": "application/json" } }
@@ -232,7 +232,7 @@ export async function POST(req: Request) {
   // from next/server if answers ever stop streaming.
   void logQuestion(normalizedMessages.at(-1)!.parts[0].text, interviewMode, req.headers.get("x-locale") ?? undefined);
 
-  // --- Stream with Groq model + automatic fallback ---
+  // --- Stream with Groq, falling back to Groq's second model, then OpenRouter's free router (src/lib/llm.ts) ---
   // Defaults must be models this key can actually reach: the llama-3.x ids are gated
   // ("does not exist or you do not have access to it" -> 404), which killed the request
   // ~0.2s in. Override with GROQ_MODEL / GROQ_FALLBACK_MODEL.
@@ -244,26 +244,11 @@ export async function POST(req: Request) {
   // request from this app and would fail on every fallback.
   const PRIMARY_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b";
-  const groq = createGroq({
-    apiKey: process.env.GROQ_API_KEY,
-    fetch: async (url: string | URL | Request, opts?: RequestInit) => {
-      const res = await globalThis.fetch(url, opts);
-      if (res.ok) return res;
-      // Only a missing model or a provider outage justifies a second model; 400/429 would just spend its quota too.
-      if ((res.status === 404 || res.status >= 500) && opts?.body) {
-        const body = JSON.parse(opts.body as string);
-        if (body.model !== FALLBACK_MODEL) {
-          console.warn(`[Groq] ${body.model} returned ${res.status}, falling back to ${FALLBACK_MODEL}`);
-          body.model = FALLBACK_MODEL;
-          return globalThis.fetch(url, { ...opts, body: JSON.stringify(body) });
-        }
-      }
-      return res;
-    },
-  });
+  const { model, provider } = modelWithFallback(PRIMARY_MODEL, FALLBACK_MODEL);
 
   const result = streamText({
-    model: groq(PRIMARY_MODEL),
+    model,
+    maxRetries: 0, // the provider chain is the retry policy; SDK retries on top would multiply calls and delay the fallback
     maxOutputTokens: 1024,
     // Arabic version of the site: answer in Arabic, keep technical terms as they are.
     system: getSystemPrompt(interviewMode) + (req.headers.get("x-locale") === "ar"
@@ -272,12 +257,13 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(normalizedMessages),
     tools,
     stopWhen: stepCountIs(4), // allow tool-call steps if needed, but in-context knowledge answers immediately
+    onError: ({ error }) => logModelError("Chat Agent", error), // replaces the SDK's default, which logs the whole request
   });
 
   // AI SDK v6: toUIMessageStreamResponse() streams SSE data
   return result.toUIMessageStreamResponse({
-    // The model that actually answered (the fallback rewrites it) and the token count; the client merges both.
-    messageMetadata: ({ part }) => part.type === "finish-step" ? { model: part.response.modelId }
+    // The model and provider that actually answered (the fallback changes them) and the token count; the client merges them.
+    messageMetadata: ({ part }) => part.type === "finish-step" ? { model: part.response.modelId, provider: provider() }
       : part.type === "finish" ? { outputTokens: part.totalUsage.outputTokens } : undefined,
     headers: {
       "X-RateLimit-Remaining": String(remaining),
@@ -285,10 +271,10 @@ export async function POST(req: Request) {
     // The visitor sees this text, so keep it short, but say what actually went wrong.
     // A blanket "an error occurred" is what let a provider-side failure (bad key, no
     // model access, rate limit) masquerade as a client-side React crash for days.
+    // Logged once, by streamText's onError above.
     onError: (error) => {
       const status = (error as { statusCode?: number }).statusCode;
-      console.error(`[Chat Agent Error] status=${status ?? "none"}`, error);
-      if (status === 401 || status === 403) return "The agent's model access is misconfigured on the server (check GROQ_API_KEY and model access).";
+      if (status === 401 || status === 403) return "The agent's model access is misconfigured on the server.";
       if (status === 429) return "The agent is rate limited by the model provider. Try again in a minute.";
       return "The agent's model provider returned an error. Try again in a moment.";
     },

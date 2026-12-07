@@ -429,7 +429,7 @@ export const ar: Record<string, string> = {
   "Under the hood": "ما وراء الواجهة",
   "Tools": "الأدوات",
   "Model": "النموذج",
-  "gpt-oss-20b on Groq, falls back to gpt-oss-120b": "gpt-oss-20b على Groq، مع الرجوع إلى gpt-oss-120b عند الحاجة",
+  "gpt-oss-20b on Groq, then gpt-oss-120b, then OpenRouter's free models": "gpt-oss-20b على Groq، ثم gpt-oss-120b، ثم نماذج OpenRouter المجانية عند الحاجة",
   "Grounding": "مصدر المعرفة",
   "CV + {{count}} projects in context, details via tool calls": "السيرة الذاتية و{{count}} مشاريع في السياق، والتفاصيل عبر استدعاء الأدوات",
   "Guardrails": "الضوابط",

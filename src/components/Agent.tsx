@@ -212,7 +212,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
     [activeMode, locale]
   );
 
-  const { messages, sendMessage, status, stop } = useChat<UIMessage<{ outputTokens?: number; model?: string }>>({
+  const { messages, sendMessage, status, stop } = useChat<UIMessage<{ outputTokens?: number; model?: string; provider?: string }>>({
     transport,
     onError: (err: Error) => {
       // The server already explains provider failures (bad key, rate limit) in the
@@ -371,6 +371,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
     ? getToolTelemetry(latest.parts, isLoading)
     : [];
   const lastModel = lastAssistantMessage?.metadata?.model?.split("/").pop();
+  const lastProvider = lastAssistantMessage?.metadata?.provider ?? "Groq";
   const waitingForText = isLoading && latest?.role === "user";
 
   return (
@@ -660,7 +661,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 font-mono text-[12px] leading-[1.45]">
             <dt className="uppercase tracking-wider text-surface/60">{t("Model")}</dt>
-            <dd className="text-surface">{lastModel ? `${lastModel} · Groq` : t("gpt-oss-20b on Groq, falls back to gpt-oss-120b")}</dd>
+            <dd className="text-surface">{lastModel ? `${lastModel} · ${lastProvider}` : t("gpt-oss-20b on Groq, then gpt-oss-120b, then OpenRouter's free models")}</dd>
             <dt className="uppercase tracking-wider text-surface/60">{t("Grounding")}</dt>
             <dd className="text-surface/80">{t("CV + {{count}} projects in context, details via tool calls").replace("{{count}}", String(projects.length))}</dd>
             <dt className="uppercase tracking-wider text-surface/60">{t("Guardrails")}</dt>

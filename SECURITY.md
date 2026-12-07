@@ -12,7 +12,7 @@ Last reviewed: Sep 2026 (Next 15.5.25, React 19.3)
 | Headers | `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/mic/geo/interest-cohort denied) | `next.config.mjs` |
 | CSP | Strict nonce-based CSP generated per request in middleware: `script-src 'self' 'nonce-…' 'strict-dynamic'`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`. `'unsafe-eval'`/`'unsafe-inline'` only added in dev (HMR). `style-src 'unsafe-inline'` required by framer-motion/Next inline styles. | `src/middleware.ts` |
 | Cookies | All `document.cookie` writes (Google Translate `googtrans`) carry `Secure; SameSite=Lax` | `src/components/LanguageToggle.tsx` |
-| Rate limiting | All LLM/email endpoints: per-visitor hourly limit (IPv6 keyed by /64) plus a global daily budget per route that returns 429 before Groq/Resend is called: chat 30/h + 200/day, playground 20/h + 100/day, mcp-review 10/h + 50/day, contact 5/h + 40/day, transcript 6/h + 40/day. Counters are shared across instances via Upstash Redis when `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or Vercel KV `KV_REST_API_URL`/`_TOKEN`) are set | `src/lib/rate-limit.ts` + API routes |
+| Rate limiting | All LLM/email endpoints: per-visitor hourly limit (IPv6 keyed by /64) plus a global daily budget per route that returns 429 before Groq/Resend is called: chat 30/h + 200/day, playground 20/h + 100/day, contact 5/h + 40/day, transcript 6/h + 40/day. Counters are shared across instances via Upstash Redis when `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or Vercel KV `KV_REST_API_URL`/`_TOKEN`) are set | `src/lib/rate-limit.ts` + API routes |
 | Input validation | Zod schema on contact; server-side caps on tokens/prompt/history sizes across all AI routes | API routes |
 
 ## Verified — no action needed
