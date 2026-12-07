@@ -440,7 +440,7 @@ export default function Globe3D({ progress, animate }: { progress: MotionValue<n
     >
       <Canvas
         aria-hidden="true"
-        dpr={[1, 2]}
+        dpr={[1.5, 2]}
         frameloop={animate ? "always" : "demand"}
         camera={{ position: [0, 1.0, 5.4], fov: 40, near: 0.1, far: 40 }}
         onCreated={({ camera, clock: c }) => { camera.lookAt(0, 1.0, 0); clock.current = c; }}
