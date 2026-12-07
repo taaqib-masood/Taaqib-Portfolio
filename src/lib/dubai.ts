@@ -1,4 +1,4 @@
-// Dubai for the hero globe: landmarks at their real coordinates. Buildings are drawn far taller than life
+// Dubai for the hero globe: the Burj, the Palm and the skyline at their real coordinates. Buildings are drawn far taller than life
 // (an 828 m tower is a fraction of a pixel on a 2-unit globe), so each one scales around its own base and
 // the geography between them stays true.
 import * as THREE from "three";
@@ -29,26 +29,22 @@ export const BURJ = { lat: 25.1972, lon: 55.2744, height: 828 };
 export const PALM = { lat: 25.112, lon: 55.139 };
 
 /** Tower silhouettes, each built at unit height by buildTower. */
-export type TowerShape = "slab" | "setback" | "taper" | "crown" | "twist" | "wedge" | "lens";
+export type TowerShape = "slab" | "setback" | "taper" | "crown" | "twist";
 
 /**
- * Supertalls around the Burj at real heights: [lat, lon, height m, landmark shape, generic shape, footprint
- * as a fraction of height, yaw in degrees]. The landmark shapes echo the real towers at those spots (the
- * Emirates Towers' wedges, Address Downtown, Cayan's twist, Princess Tower, Marina 101, Almas); the generic
- * ones are plain modern towers. Drawn far taller than life, neighbouring towers would merge, so they stand at
- * least ~0.6 km apart and 1 km from the Burj. Natural Earth's 10m coast runs ~0.5 km inland of today's Marina
- * waterfront, so the Marina towers follow the drawn coast.
+ * Supertalls around the Burj at real heights: [lat, lon, height m, shape, footprint as a fraction of height,
+ * yaw in degrees]. Clean modern towers rather than copies of specific buildings. Drawn far taller than life,
+ * neighbouring towers would merge, so they stand at least ~0.6 km apart and 1 km from the Burj. Natural
+ * Earth's 10m coast runs ~0.5 km inland of today's Marina waterfront, so the Marina towers follow the drawn coast.
  */
-export const TOWERS: [lat: number, lon: number, height: number, landmark: TowerShape, generic: TowerShape, width: number, yaw: number][] = [
-  // Sheikh Zayed Road, running north-east past DIFC to the Emirates Towers
-  [25.203, 55.266, 330, "setback", "setback", 0.13, 44], [25.2078, 55.2705, 356, "crown", "taper", 0.12, 40],
-  [25.2127, 55.2749, 333, "taper", "slab", 0.1, 44], [25.2175, 55.2794, 355, "wedge", "crown", 0.15, 10], [25.2223, 55.2839, 309, "wedge", "setback", 0.15, 70],
-  // Downtown and Business Bay: Address Downtown by the Burj
-  [25.2028, 55.2852, 302, "taper", "twist", 0.13, 30], [25.1857, 55.2577, 355, "slab", "crown", 0.13, 62], [25.1845, 55.269, 270, "setback", "slab", 0.15, 15],
-  // Dubai Marina, on the waterfront by the Palm (Cayan, 23 Marina, Princess, Marina 101, Elite, The Torch), and JLT (Almas) behind it
-  [25.0632, 55.1336, 307, "twist", "slab", 0.12, 20], [25.0674, 55.1368, 392, "setback", "taper", 0.12, 46], [25.0711, 55.1416, 413, "crown", "setback", 0.11, 40],
-  [25.0755, 55.1446, 425, "crown", "crown", 0.12, 46], [25.0791, 55.1496, 380, "setback", "twist", 0.12, 50], [25.0836, 55.1528, 352, "taper", "slab", 0.11, 44],
-  [25.0569, 55.1408, 360, "lens", "setback", 0.15, 135], [25.0629, 55.1468, 300, "slab", "taper", 0.12, 45], [25.0689, 55.1528, 285, "slab", "crown", 0.13, 45],
+export const TOWERS: [lat: number, lon: number, height: number, shape: TowerShape, width: number, yaw: number][] = [
+  // Sheikh Zayed Road, running north-east past DIFC
+  [25.203, 55.266, 330, "setback", 0.13, 44], [25.2078, 55.2705, 356, "taper", 0.12, 40], [25.2127, 55.2749, 333, "slab", 0.1, 44], [25.2175, 55.2794, 355, "crown", 0.15, 10], [25.2223, 55.2839, 309, "setback", 0.15, 70],
+  // Downtown and Business Bay
+  [25.2028, 55.2852, 302, "twist", 0.13, 30], [25.1857, 55.2577, 355, "crown", 0.13, 62], [25.1845, 55.269, 270, "slab", 0.15, 15],
+  // Dubai Marina, on the waterfront by the Palm, and JLT behind it
+  [25.0632, 55.1336, 307, "slab", 0.12, 20], [25.0674, 55.1368, 392, "taper", 0.12, 46], [25.0711, 55.1416, 413, "setback", 0.11, 40], [25.0755, 55.1446, 425, "crown", 0.12, 46], [25.0791, 55.1496, 380, "twist", 0.12, 50], [25.0836, 55.1528, 352, "slab", 0.11, 44],
+  [25.0569, 55.1408, 360, "setback", 0.15, 135], [25.0629, 55.1468, 300, "taper", 0.12, 45], [25.0689, 55.1528, 285, "crown", 0.13, 45],
 ];
 
 /** Low and mid-rise blocks for depth around Downtown and JLT: [lat, lon, height m, yaw]. Seeded, so stable. */
@@ -75,7 +71,6 @@ export function buildTower(shape: TowerShape, w: number): { body: THREE.BufferGe
   if (shape === "setback") { parts.push(box(w, w, 0.6), box(w * 0.8, w * 0.8, 0.2, 0.6), box(w * 0.58, w * 0.58, 0.1, 0.8)); mast(0.9); }
   if (shape === "taper") { parts.push(prism(w * 0.7, 0.84, 4, 0, w * 0.45).rotateY(Math.PI / 4), prism(w * 0.45, 0.06, 4, 0.84, w * 0.2).rotateY(Math.PI / 4)); mast(0.9); }
   if (shape === "crown") { parts.push(box(w, w, 0.8), box(w * 0.86, w * 0.86, 0.06, 0.8), prism(w * 0.55, 0.06, 4, 0.86, 0).rotateY(Math.PI / 4)); mast(0.92); }
-  if (shape === "lens") parts.push(prism(w * 0.5, 0.94, 20, 0, w * 0.42).scale(1, 1, 0.5), prism(w * 0.42, 0.06, 20, 0.94, 0.004).scale(1, 1, 0.5));
   if (shape === "twist") {
     // Cayan: a square shaft turned a quarter as it rises.
     const g = box(w, w, 1, 0, 24), p = g.getAttribute("position");
@@ -83,12 +78,6 @@ export function buildTower(shape: TowerShape, w: number): { body: THREE.BufferGe
       const a = (p.getY(i) * Math.PI) / 2, x = p.getX(i), z = p.getZ(i);
       p.setXYZ(i, x * Math.cos(a) - z * Math.sin(a), p.getY(i), x * Math.sin(a) + z * Math.cos(a));
     }
-    parts.push(g);
-  }
-  if (shape === "wedge") {
-    // Emirates Towers: a triangle in plan, its top sliced on a slope.
-    const g = prism(w * 0.62, 1, 3), p = g.getAttribute("position");
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.5) p.setY(i, 1 - 0.16 * (0.5 - p.getX(i) / (w * 1.24)));
     parts.push(g);
   }
   const body = mergeGeometries(parts.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute("uv"); n.deleteAttribute("normal"); return n; }))!;

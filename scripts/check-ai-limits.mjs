@@ -51,7 +51,7 @@ const fakeFetch = async (url, options) => {
   const usage = { prompt_tokens: 3, completion_tokens: 7, total_tokens: 10 };
   const chunk = { id: "synthetic", object: "chat.completion.chunk", created: 0,
     model: host === "openrouter.ai" ? "synthetic/free-model" : body.model,
-    choices: [{ index: 0, delta: { content: "Synthetic answer", ...(next === "reasoning" ? { reasoning: "SECRET-REASONING" } : {}) }, finish_reason: "stop" }],
+    choices: [{ index: 0, delta: next === "empty" ? { reasoning: "all of it in hidden reasoning" } : { content: next === "emdash" ? "Synthetic answer \u2014 fast \u2014 and clean" : "Synthetic answer", ...(next === "reasoning" ? { reasoning: "SECRET-REASONING" } : {}) }, finish_reason: "stop" }],
     // Groq reports usage in x_groq; OpenRouter in OpenAI's place.
     ...(host === "openrouter.ai" ? { usage } : { x_groq: { usage } }) };
   if (replyWithTool) {
@@ -162,7 +162,7 @@ async function call(target, { env = { GROQ_API_KEY: "synthetic-groq" }, steps = 
   for (const r of sent) assert.equal(r.body.max_completion_tokens ?? r.body.max_tokens, 1024, target.route + ": output is capped at 1024 tokens whatever the client asks");
   return { status: response.status, text, hops: sent.map((r) => (r.host === "openrouter.ai" ? "openrouter:" : "groq:") + r.model), sent };
 }
-const G1 = (t) => "groq:" + t.primary, G2 = (t) => "groq:" + t.second, OR = "openrouter:openrouter/free";
+const G1 = (t) => "groq:" + t.primary, G2 = (t) => "groq:" + t.second, OR = "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free";
 for (const t of [CHAT, PLAYGROUND]) {
   assert.deepEqual((await call(t)).hops, [G1(t)], t.route + ": a healthy Groq answers alone");
   assert.deepEqual((await call(t, { steps: [503] })).hops, [G1(t), G2(t)], t.route + ": an outage moves to Groq's second model");
@@ -175,6 +175,9 @@ for (const t of [CHAT, PLAYGROUND]) {
   assert.equal(or.auth, "Bearer synthetic-openrouter", "OpenRouter gets its own key, never Groq's");
   assert.equal(viaOpenRouter.sent[0].auth, "Bearer synthetic-groq");
   assert.ok(or.referer && or.title === "Taaqib Masood portfolio", "OpenRouter gets the site's referer and title");
+  assert.equal(or.body.models.at(-1), "openrouter/free", "the free router is the last of OpenRouter's models");
+  assert.ok(or.body.models.length <= 3, "OpenRouter refuses more than 3 models");
+  assert.ok(or.body.models.every((m) => m.endsWith(":free") || m === "openrouter/free"), "only free models, so nothing is billed");
   assert.deepEqual((await call(t, { env: { OPENROUTER_API_KEY: "synthetic-openrouter" } })).hops, [OR], t.route + ": OpenRouter alone keeps it working");
   assert.equal((await call(t, { env: BOTH, steps: [503, 503, 503] })).hops.length, 3, t.route + ": every hop failing costs 3 calls, no SDK retries on top");
   const none = await call(t, { env: {} });
@@ -244,6 +247,16 @@ assert.equal((await chatRaw({ body: { ...say("Hi"), interviewMode: { toString: 1
 const reasoning = await chatRaw({ body: say("Why?"), steps: ["reasoning"] });
 assert.match(reasoning.text, /Synthetic answer/);
 assert.doesNotMatch(reasoning.text, /SECRET-REASONING/, "reasoning is not streamed to the visitor");
+
+// House style holds whatever the model writes: no em dashes reach the visitor.
+const dashed = await chatRaw({ body: say("Style?"), steps: ["emdash"] });
+assert.match(dashed.text, /Synthetic answer, fast, and clean/);
+assert.doesNotMatch(dashed.text, /\u2014/, "em dashes are rewritten in the stream");
+
+// Never an empty bubble: a reply with no text gets a fallback line, in the visitor's language.
+assert.match((await chatRaw({ body: say("Hi"), steps: ["empty"] })).text, /couldn't put an answer together/);
+assert.match((await chatRaw({ body: say("مرحبا"), headers: { "x-locale": "ar" }, steps: ["empty"] })).text, /لم أتمكن/);
+assert.doesNotMatch((await chatRaw({ body: say("Hi") })).text, /couldn't put an answer together/, "only when there was no text");
 
 // A visitor who leaves (or presses stop) stops the model call too.
 const leave = new AbortController();

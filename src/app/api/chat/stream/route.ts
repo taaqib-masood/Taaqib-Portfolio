@@ -177,6 +177,9 @@ const MAX_BODY_CHARS = 64_000; // 8 turns of 2,000 characters plus JSON, with ro
 const MODES = new Set(["architecture", "star", "recruiter"]); // anything else gets the general prompt
 const LOCALES = new Set(["en", "ar"]);
 
+const EMPTY_REPLY = "Sorry, I couldn't put an answer together for that. Try asking another way, or reach Taaqib directly on WhatsApp or email.";
+const EMPTY_REPLY_AR = "عذراً، لم أتمكن من صياغة إجابة لهذا السؤال. جرّب صياغته بطريقة أخرى، أو تواصل مع ثاقب مباشرة عبر واتساب أو البريد.";
+
 const json = (status: number, error: string, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json", ...headers } });
 
@@ -259,6 +262,27 @@ export async function POST(req: Request) {
     tools,
     stopWhen: stepCountIs(4), // allow tool-call steps if needed, but in-context knowledge answers immediately
     onError: ({ error }) => logModelError("Chat Agent", error), // replaces the SDK's default, which logs the whole request
+    // House rules the stream enforces, whatever the model: prompts can't (testing found both on free models).
+    // 1. No em dashes (the emailed transcript included). 2. Never an empty bubble: some models put the whole reply
+    // in hidden reasoning and send no text, so an answer with no text and no error gets a short fallback line.
+    experimental_transform: () => {
+      let wrote = false, failed = false;
+      return new TransformStream({
+        transform(part, out) {
+          if (part.type === "error") failed = true;
+          if (part.type === "text-delta") {
+            wrote ||= part.text.trim().length > 0;
+            part = { ...part, text: part.text.replace(/\s*\u2014\s*/g, ", ") };
+          }
+          if (part.type === "finish" && !wrote && !failed) {
+            out.enqueue({ type: "text-start", id: "empty-reply" });
+            out.enqueue({ type: "text-delta", id: "empty-reply", text: locale === "ar" ? EMPTY_REPLY_AR : EMPTY_REPLY });
+            out.enqueue({ type: "text-end", id: "empty-reply" });
+          }
+          out.enqueue(part);
+        },
+      });
+    },
   });
 
   // AI SDK v6: toUIMessageStreamResponse() streams SSE data

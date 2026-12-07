@@ -8,6 +8,11 @@ import { siteUrl } from "@/lib/site-url";
 // ponytail: OpenRouter speaks the same chat format, so it goes through the Groq provider instead of a second
 // SDK. Its token usage and mid-stream errors are moved to the fields the Groq parser reads (below).
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+// Two capable free models with tool calling first (they held every attack in testing), then the free router,
+// which on its own often picked a 1.7B model that leaked and ignored rules. OpenRouter allows 3 at most; all
+// free, so nothing is billed. ponytail: free models come and go; refresh the first two from
+// openrouter.ai/models?supported_parameters=tools (the router at the end never breaks).
+const OPENROUTER_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free", "openrouter/free"];
 const NEXT_HOP = new Set([401, 403, 404, 408, 409, 429]);
 
 type Provider = "Groq" | "OpenRouter";
@@ -19,7 +24,7 @@ export function modelWithFallback(primary: string, fallback: string) {
   const hops: Hop[] = [];
   if (groqKey) hops.push({ provider: "Groq", model: primary, key: groqKey });
   if (groqKey && fallback !== primary) hops.push({ provider: "Groq", model: fallback, key: groqKey });
-  if (openRouterKey) hops.push({ provider: "OpenRouter", model: OPENROUTER_MODEL || "openrouter/free", key: openRouterKey, url: OPENROUTER_URL });
+  if (openRouterKey) hops.push({ provider: "OpenRouter", model: OPENROUTER_MODEL || OPENROUTER_MODELS[0], key: openRouterKey, url: OPENROUTER_URL });
   let answered = 0; // later steps of the same answer (after a tool call) stay on the hop that answered
 
   const groq = createGroq({
@@ -37,7 +42,7 @@ export function modelWithFallback(primary: string, fallback: string) {
           headers.set("http-referer", siteUrl);
           headers.set("x-title", "Taaqib Masood portfolio");
         }
-        const sent = { ...body, model: hop.model, ...(hop.provider === "OpenRouter" ? { usage: { include: true } } : {}) };
+        const sent = { ...body, model: hop.model, ...(hop.provider === "OpenRouter" ? { usage: { include: true }, ...(OPENROUTER_MODEL ? {} : { models: OPENROUTER_MODELS }) } : {}) };
         try {
           const res = await globalThis.fetch(hop.url ?? url, { ...opts, headers, body: JSON.stringify(sent) });
           if (res.ok) {

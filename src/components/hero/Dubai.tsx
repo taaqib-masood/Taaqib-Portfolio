@@ -130,8 +130,6 @@ function dots(points: [lat: number, lon: number, level?: number][]) {
 
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const SILVER = new THREE.Color(0.11, 0.12, 0.145), GLASS = new THREE.Color(0.05, 0.056, 0.072);
-// ponytail: demo switch between the two tower styles; the one not picked is removed.
-const STYLE = process.env.NEXT_PUBLIC_TOWER_STYLE === "generic" ? 4 : 3;
 
 /**
  * Dubai on the hero globe: the Burj Khalifa in silver glass, the towers and low blocks around it, the UAE
@@ -173,9 +171,9 @@ export function Dubai({ scale, sun, fade, animate }: {
   }), [sun, fade, base]);
   // Towers rise outwards from the Burj, the nearest first, each floor by floor with its own material.
   const towers = useMemo(() => TOWERS.map((t) => {
-    const [lat, lon, h, , , width, yaw] = t;
+    const [lat, lon, h, shape, width, yaw] = t;
     const pos = toVec(lat, lon), ratio = h / BURJ.height, build = { value: 0 };
-    const { body, edges } = buildTower(t[STYLE] as Parameters<typeof buildTower>[0], width);
+    const { body, edges } = buildTower(shape, width);
     return {
       pos, ratio, body, edges, delay: Math.min(1, pos.distanceTo(base) / KM / 30) * 0.4, build,
       rot: uprightAt(lat, lon).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw * (Math.PI / 180))),
