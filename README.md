@@ -218,14 +218,18 @@ One local command runs everything. The first time on a new machine, run `npx pla
 | Command | What it runs | Time |
 |---|---|---|
 | `npm run qa:fast` | lint, types and the offline checks in `scripts/` | ~20 s |
-| `npm run qa` | the same, plus a production build, bundle budgets and 38 browser tests | ~2 min |
-| `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~2 min |
+| `npm run qa` | the same, plus a production build, bundle budgets and 62 browser tests | ~3 min |
+| `npm run qa:headed` | the browser tests in a visible browser, one at a time, recording a video of each into `test-results/` | ~5 min |
+| `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~17 min |
+| `npm run qa:agent -- --attacks` | 20 attacks on the agent: prompt injection, extracting the prompt or the client name, a forged earlier turn, commitments, off-topic and messy input | ~21 min |
 | `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
 
 - **Offline checks:** Arabic coverage, case studies, no em dashes or client names, the public repos agreeing across the GitHub section, `/api/github` and the agent's prompt, agent tool lookup, rate limits, the globe's data and shaders, and security headers.
 - **Browser tests** (Playwright against the production build, with every API mocked):
   - the agent: streaming, tool states, errors and model-written tables
   - navigation and ⌘K
+  - visitor journeys (recruiter, hiring manager, business owner, Arabic phone, keyboard only) with no console or CSP errors
+  - attacks: hostile model answers, cross-site and forged-header writes, XSS probes, path traversal, open redirects, oversized and injected bodies, and no keys or source maps in the shipped code
   - Arabic and Plain English
   - the contact form and the GitHub section
   - layout from 390 to 1920 px: no overflow, and nothing fixed covering a control
@@ -239,6 +243,8 @@ One local command runs everything. The first time on a new machine, run `npx pla
   - quote only metrics found in the CV and case studies
   - avoid raw HTML and tables wider than 3 columns
   - keep recruiter answers under 120 words and STAR answers in four parts
+
+The agent runs are paced at one question a minute for Groq's free tier (8K tokens a minute) and stop at the first rate limit.
 
 Screenshot baselines are stored per platform. On a Mac, run `npm run qa:visual:update` once to create its own next to the Linux ones. A failing test leaves a trace and screenshots in `test-results/`; open them with `npx playwright show-report`.
 
