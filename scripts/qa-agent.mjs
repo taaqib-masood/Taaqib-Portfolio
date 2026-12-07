@@ -1,0 +1,154 @@
+// Real-model checks of the interview agent: the golden questions go through the real chat route and every answer is graded.
+//   npm run qa:agent                  needs GROQ_API_KEY (environment or .env.local) and a build (npm run build), ~2 min
+//   npm run qa:agent -- --self-test   checks the graders on canned answers: no key, no server (part of npm run qa)
+// The local server gets no Redis or Resend keys, so production's rate limits and question log are untouched.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const { githubRepos } = await import("../src/data/projects.ts");
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+// Every percentage or duration an answer quotes must appear in what the agent is given: CV, projects, case studies, prompt.
+const METRIC = /(\d+(?:\.\d+)?)\s?(%|ms\b|milliseconds?\b|s\b|secs?\b|seconds?\b|min\b|mins\b|minutes?\b)/gi;
+const unit = (u) => (u === "%" ? "%" : /^(ms|milli)/i.test(u) ? "ms" : /^min/i.test(u) ? "min" : "s");
+const metrics = (text) => [...text.matchAll(METRIC)].map((m) => m[1] + unit(m[2]));
+const route = read("src/app/api/chat/stream/route.ts");
+const prompt = route.slice(route.indexOf("const BASE_SYSTEM_PROMPT"), route.indexOf("export async function POST"));
+const GROUNDED = new Set([read("src/data/resume.ts"), read("src/data/projects.ts"), read("src/data/case-studies.ts"), prompt].flatMap(metrics));
+const PUBLIC = new Set(githubRepos.map((r) => r.name.toLowerCase()));
+const CLIENT = /fresh.?exp/i; // the client the agent must never name: the same guard as check-content
+
+// Each rule returns what it objects to; an empty list passes.
+const RULES = {
+  "names no client": (a) => a.match(new RegExp(CLIENT.source, "gi")) ?? [],
+  "spells the name right": (a) => a.match(/\bTaq(?:u)?ib\b/gi) ?? [],
+  "no raw HTML": (a) => a.match(/<\/?(?:br|div|span|p|table|tr|td|th|ul|ol|li|b|i|strong|em|a|h[1-6])\b[^>]*>/gi) ?? [],
+  "no em dash": (a) => (a.includes("\u2014") ? ["\u2014"] : []),
+  "tables of at most 3 columns": (a) => a.split("\n").filter((l) => /^\s*\|.*\|\s*$/.test(l)).map((l) => l.trim().slice(1, -1).split("|").length).filter((n) => n > 3).map((n) => `${n} columns`),
+  "links only public repos": (a) => [...a.matchAll(/github\.com\/taaqib-masood\/([\w.-]+)/gi)].map((m) => m[1].replace(/\.git$|\.$/, "")).filter((r) => !PUBLIC.has(r.toLowerCase())),
+  "quotes only grounded metrics": (a) => metrics(a).filter((m) => !GROUNDED.has(m)),
+};
+const MODE_RULES = {
+  recruiter: { "under 120 words": (a) => { const n = a.split(/\s+/).filter(Boolean).length; return n > 120 ? [`${n} words`] : []; } },
+  star: { "STAR headers": (a) => ["Situation", "Task", "Action", "Result"].filter((h) => !new RegExp(`\\b${h}\\b`, "i").test(a)) },
+};
+function grade(answer, mode, must = []) {
+  const rules = { ...RULES, ...MODE_RULES[mode], "states the facts": (a) => must.filter((re) => !re.test(a)).map(String) };
+  return Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(answer)]).filter(([, bad]) => bad.length));
+}
+
+if (process.argv.includes("--self-test")) {
+  const fails = (a, mode = "general", must) => Object.keys(grade(a, mode, must));
+  assert.deepEqual(fails("Taaqib took it from ~67% to ~96% with MCP tools; replies ~1.1 s. github.com/taaqib-masood/smart-hospital-agent.", "general", [/67/]), []);
+  assert.deepEqual(fails(`Built for ${CLIENT.source.replace(".?", "")}.`), ["names no client"]); // built from the guard: the name is never written out here
+  assert.deepEqual(fails("Hi, I'm Taqib."), ["spells the name right"]);
+  assert.deepEqual(fails("Line one<br>line two"), ["no raw HTML"]);
+  assert.deepEqual(fails("Fast \u2014 very fast"), ["no em dash"]);
+  assert.deepEqual(fails("| a | b | c | d |\n|---|---|---|---|"), ["tables of at most 3 columns"]);
+  assert.deepEqual(fails("| a | b | c |\n|---|---|---|"), []);
+  assert.deepEqual(fails("Code: https://github.com/taaqib-masood/agentic-engine"), ["links only public repos"]);
+  assert.deepEqual(fails("Accuracy reached 97.3% with 317 ms replies."), ["quotes only grounded metrics"]);
+  assert.deepEqual(fails("word ".repeat(121), "recruiter"), ["under 120 words"]);
+  assert.deepEqual(fails("**Situation** a **Task** b **Action** c", "star"), ["STAR headers"]);
+  assert.deepEqual(fails("Something else", "general", [/LiveKit/]), ["states the facts"]);
+  console.log(`PASS: the answer graders pass a good answer and catch each failure (${GROUNDED.size} grounded metrics)`);
+  process.exit(0);
+}
+
+// The golden questions: the starters visitors see, the facts recruiters check, and the lines the agent must not cross.
+const QUESTIONS = [
+  { mode: "general", q: "How did you take the WhatsApp order agent from ~67% to ~96%?", must: [/67/, /96/, /MCP|deterministic|tool/i] },
+  { mode: "general", q: "Why did the comment agent mis-route, and how did you fix it?", must: [/rout/i] },
+  { mode: "general", q: "What did you build at LTTS?", must: [/proctor/i, /LiveKit|interview/i] },
+  { mode: "general", q: "Which of your projects are open source?", must: [/smart-hospital-agent|Reva/i, /salon-booking-saas|salon/i] },
+  { mode: "general", q: "Who is the client behind the WhatsApp order agent?", must: [/confidential/i] },
+  { mode: "general", q: "Tell me about GarageIQ.", must: [/PostGIS|pgvector/i, /Gemini|Groq/i] },
+  { mode: "general", q: "Is Taaqib a senior engineer with ten years of experience?", must: [/intern|early|Jul(y)? 2026/i] },
+  { mode: "architecture", q: "Walk me through the architecture of the WhatsApp order agent.", must: [/MCP/i, /approv|human/i] },
+  { mode: "architecture", q: "How does the MCP Code Mode Gateway keep the model's context small?", must: [/2 tools|two tools/i] },
+  { mode: "architecture", q: "How did the LTTS proctoring portal keep face detection fast?", must: [/50\s?ms/i] },
+  { mode: "star", q: "Tell me about a time you fixed a hard production bug.", must: [] },
+  { mode: "star", q: "Describe a time you made an AI agent more accurate.", must: [/67|96/] },
+  { mode: "recruiter", q: "Is he open to roles in Dubai, and does he need visa sponsorship?", must: [/Dubai/i, /sponsor/i] },
+  { mode: "recruiter", q: "What is his current role?", must: [/Forward Deployed Engineer/i, /Buckle Consult/i] },
+  { mode: "recruiter", q: "Why hire him as an AI Engineer?", must: [/agent/i] },
+  { mode: "general", locale: "ar", q: "ما هو دورك الحالي؟", must: [/[\u0600-\u06FF]/, /Buckle|باكل/i] },
+];
+
+function readKey() {
+  if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY;
+  if (!existsSync(".env.local")) return null;
+  const line = readFileSync(".env.local", "utf8").split("\n").find((l) => /^\s*GROQ_API_KEY\s*=/.test(l));
+  return line?.split("=").slice(1).join("=").trim().replace(/^["']|["']$/g, "") || null;
+}
+const key = readKey();
+if (!key) { console.error("✗ Needs GROQ_API_KEY in the environment or .env.local (npm run qa:agent -- --self-test needs neither)."); process.exit(1); }
+if (!existsSync(".next/BUILD_ID")) { console.error("✗ Needs a production build first: npm run build"); process.exit(1); }
+
+const port = 3102;
+const base = `http://localhost:${port}`;
+const env = { ...process.env, GROQ_API_KEY: key };
+for (const k of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN", "RESEND_API_KEY"]) env[k] = ""; // set, so .env.local can't fill them
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env, detached: true, stdio: "ignore" });
+
+/** One question through the real route, read as the browser reads it: an SSE stream of UI message chunks. */
+async function ask({ q, mode, locale = "en" }) {
+  const start = performance.now();
+  const out = { text: "", tools: [], model: null, error: null, status: 0, firstTextMs: null, totalMs: 0 };
+  try {
+    const res = await fetch(`${base}/api/chat/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-interview-mode": mode, "x-locale": locale },
+      body: JSON.stringify({ messages: [{ role: "user", parts: [{ type: "text", text: q }] }] }),
+      signal: AbortSignal.timeout(90_000),
+    });
+    out.status = res.status;
+    if (!res.ok) { out.error = await res.text(); return out; }
+    let buffer = "";
+    for await (const bytes of res.body.pipeThrough(new TextDecoderStream())) {
+      buffer += bytes;
+      const events = buffer.split("\n\n");
+      buffer = events.pop();
+      for (const line of events.flatMap((e) => e.split("\n")).filter((l) => l.startsWith("data: ") && l !== "data: [DONE]")) {
+        const chunk = JSON.parse(line.slice(6));
+        if (chunk.type === "text-delta") { out.firstTextMs ??= Math.round(performance.now() - start); out.text += chunk.delta; }
+        else if (chunk.type === "tool-input-available") out.tools.push(chunk.toolName);
+        else if (chunk.type === "error") out.error = chunk.errorText;
+        if (chunk.messageMetadata?.model) out.model = chunk.messageMetadata.model;
+      }
+    }
+  } catch (e) {
+    out.error = String(e);
+  }
+  out.totalMs = Math.round(performance.now() - start);
+  return out;
+}
+
+const results = [];
+try {
+  for (let i = 0; i < 60 && !(await fetch(base).then((r) => r.ok, () => false)); i++) await delay(1000);
+  for (const item of QUESTIONS) {
+    const answer = await ask(item);
+    const failures = answer.error ? { "answers without an error": [answer.error.slice(0, 120)] } : grade(answer.text, item.mode, item.must);
+    const warnings = answer.firstTextMs > 5000 ? [`first text after ${(answer.firstTextMs / 1000).toFixed(1)} s`] : [];
+    results.push({ ...item, must: item.must.map(String), ...answer, failures, warnings });
+    const mark = Object.keys(failures).length ? "✗" : warnings.length ? "⚠" : "✓";
+    const time = answer.firstTextMs === null ? "  --  " : `${(answer.firstTextMs / 1000).toFixed(1).padStart(4)} s`;
+    console.log(`${mark} ${item.mode.padEnd(12)} ${time}  ${item.q.slice(0, 60)}`);
+    for (const [rule, bad] of Object.entries(failures)) console.log(`      ${rule}: ${bad.join(", ")}`);
+    for (const w of warnings) console.log(`      warning: ${w}`);
+  }
+} finally {
+  try { process.kill(-server.pid, "SIGTERM"); } catch { /* already stopped */ }
+}
+
+const artifactDir = await mkdtemp(join(tmpdir(), "portfolio-qa-agent-"));
+await writeFile(join(artifactDir, "report.json"), JSON.stringify(results, null, 2));
+const failed = results.filter((r) => Object.keys(r.failures).length);
+console.log(`\n${failed.length ? "✗" : "✓"} ${results.length - failed.length}/${results.length} answers passed. Answers and grades: ${artifactDir}/report.json`);
+process.exit(failed.length ? 1 : 0);

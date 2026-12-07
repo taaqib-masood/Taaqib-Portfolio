@@ -211,12 +211,36 @@ UPSTASH_REDIS_REST_TOKEN=...
 CRON_SECRET=...         # optional: monthly email digest of what visitors ask the agent
 ```
 
-Content checks (no framework, plain Node):
+### Quality checks
 
-```bash
-node scripts/check-content.mjs   # Arabic coverage, case studies, no em dashes, no client names
-node scripts/check-tools.mjs     # agent project lookup
-```
+One local command runs everything. The first time on a new machine, run `npx playwright install chromium`.
+
+| Command | What it runs | Time |
+|---|---|---|
+| `npm run qa:fast` | lint, types and the offline checks in `scripts/` | ~20 s |
+| `npm run qa` | the same, plus a production build, bundle budgets and 38 browser tests | ~2 min |
+| `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~2 min |
+| `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
+
+- **Offline checks:** Arabic coverage, case studies, no em dashes or client names, the public repos agreeing across the GitHub section, `/api/github` and the agent's prompt, agent tool lookup, rate limits, the globe's data and shaders, and security headers.
+- **Browser tests** (Playwright against the production build, with every API mocked):
+  - the agent: streaming, tool states, errors and model-written tables
+  - navigation and ⌘K
+  - Arabic and Plain English
+  - the contact form and the GitHub section
+  - layout from 390 to 1920 px: no overflow, and nothing fixed covering a control
+  - screenshots of key sections in both languages
+  - WCAG 2.1 AA (axe), keyboard focus and reduced motion
+  - LCP and CLS on a throttled phone
+- **Agent evals** grade every answer. Each must:
+  - state the expected facts
+  - never name a client
+  - link only public repos
+  - quote only metrics found in the CV and case studies
+  - avoid raw HTML and tables wider than 3 columns
+  - keep recruiter answers under 120 words and STAR answers in four parts
+
+Screenshot baselines are stored per platform. On a Mac, run `npm run qa:visual:update` once to create its own next to the Linux ones. A failing test leaves a trace and screenshots in `test-results/`; open them with `npx playwright show-report`.
 
 ---
 
