@@ -69,15 +69,12 @@ export default function Home() {
     agentSection?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
+  // A reload or back/forward starts at the top, not at a restored position. A fresh visit already starts there,
+  // so resetting it too would only undo a visitor's own scroll made while a slow phone was still loading.
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      if ("scrollRestoration" in window.history) {
-        window.history.scrollRestoration = "manual";
-      }
-      if (!window.location.hash) {
-        window.scrollTo(0, 0);
-      }
-    }
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (!window.location.hash && nav?.type !== "navigate") window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {

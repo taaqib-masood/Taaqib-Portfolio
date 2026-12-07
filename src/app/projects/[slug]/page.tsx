@@ -147,7 +147,7 @@ export default async function CaseStudyPage({ params }: Params) {
               <ol className="space-y-5">
                 {study.decisions.map((d, i) => (
                   <li key={i} className="grid grid-cols-[40px_1fr] gap-2 text-[16px] leading-[1.6]">
-                    <span className="font-mono text-[12px] text-primary pt-1">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[12px] text-primary-on-dark pt-1">{String(i + 1).padStart(2, "0")}</span>
                     <span>{tr(d)}</span>
                   </li>
                 ))}

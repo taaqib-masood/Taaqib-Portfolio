@@ -55,7 +55,7 @@ export function EmbeddingSection({ projects, activeSkill, onAskAgent }: {
         {/* Scene labels on one line at the very top, so the fixed page controls (3rem down) sit just below them. */}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-6 px-8 py-2 border-b border-border bg-background/80 font-mono text-[11px] leading-4 uppercase tracking-[0.16em] text-on-surface-variant">
           <span className="truncate">{t("Latent space")} · {projects.length} {t("nodes")} · {t("edges = shared stack")}</span>
-          <span className={`shrink-0 ${activeSkill ? "text-primary" : ""}`}>
+          <span className={`shrink-0 ${activeSkill ? "text-primary-on-dark" : ""}`}>
             {activeSkill ? `${t("Query")} “${activeSkill}” · ${matchCount}/${projects.length} ${t("match")}` : t("Select a skill below to query")}
           </span>
         </div>

@@ -3,8 +3,8 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRef, useEffect, useState, useCallback, useMemo } from "react";
-import ReactMarkdown from "react-markdown";
+import { Children, useRef, useEffect, useState, useCallback, useMemo } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Send, Copy, Check } from "lucide-react";
 import { ParallaxNumber } from "@/components/ParallaxNumber";
@@ -99,6 +99,28 @@ function friendlyError(message: string): string {
   } catch { /* not JSON */ }
   return text.startsWith("The agent") ? text : "My AI agent is offline right now.";
 }
+
+// Models put <br> inside table cells, where markdown has no other line break. Raw HTML stays disabled, so
+// only that tag is turned into real line breaks.
+function withBreaks(children: React.ReactNode): React.ReactNode {
+  return Children.map(children, (child) =>
+    typeof child === "string" && /<br\s*\/?>/i.test(child)
+      ? child.split(/<br\s*\/?>/i).flatMap((part, i) => (i ? [<br key={i} />, part] : [part]))
+      : child,
+  );
+}
+
+// Answers are styled by .agent-md (globals.css). Wide tables scroll inside the bubble instead of overflowing it.
+const MARKDOWN: Components = {
+  // Wide tables and code scroll sideways; tabIndex lets keyboard users scroll them too.
+  table: ({ node, ...props }) => (void node, <div className="overflow-x-auto" tabIndex={0}><table {...props} /></div>),
+  pre: ({ node, ...props }) => (void node, <pre tabIndex={0} {...props} />),
+  td: ({ node, children, ...props }) => (void node, <td {...props}>{withBreaks(children)}</td>),
+  th: ({ node, children, ...props }) => (void node, <th {...props}>{withBreaks(children)}</th>),
+  p: ({ node, children, ...props }) => (void node, <p {...props}>{withBreaks(children)}</p>),
+  li: ({ node, children, ...props }) => (void node, <li {...props}>{withBreaks(children)}</li>),
+  a: ({ node, ...props }) => (void node, <a {...props} target="_blank" rel="noopener noreferrer" />),
+};
 
 // Heuristic to generate contextual follow-ups after an assistant message
 function getContextualFollowUps(text: string, currentMode: InterviewMode): string[] {
@@ -359,7 +381,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
         <div className="lg:col-span-4 p-6 md:p-8 relative flex flex-col justify-center">
           <div className="flex items-center gap-3 mb-2">
             <span className="inline-block w-2.5 h-2.5 bg-emerald-400 animate-pulse" />
-            <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-400 font-bold">
+            <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-700 font-bold">
               {t("AI agent online")}
             </span>
           </div>
@@ -387,7 +409,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                   onClick={() => setActiveMode(mode.id)}
                   aria-pressed={activeMode === mode.id}
                   className={`shrink-0 min-h-10 border-b-2 text-[11px] sm:text-[12px] font-mono font-bold uppercase tracking-wider sm:tracking-widest transition-colors ${
-                    activeMode === mode.id ? "border-surface text-surface" : "border-transparent text-surface/50 hover:text-surface"
+                    activeMode === mode.id ? "border-surface text-surface" : "border-transparent text-surface/60 hover:text-surface"
                   }`}
                 >
                   {t(mode.label)}
@@ -462,7 +484,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                   >
                     <div
                       dir="auto"
-                      className={`relative group max-w-[88%] border px-5 py-4 text-[14px] leading-[1.65] ${
+                      className={`relative group min-w-0 max-w-[88%] border px-5 py-4 text-[14px] leading-[1.65] ${
                         isAssistant ? "bg-surface/5 text-surface border-surface/20" : "bg-surface text-foreground border-surface font-mono"
                       }`}
                     >
@@ -471,15 +493,15 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                           {textContent && (
                             <button
                               onClick={() => handleCopy(msg.id, textContent)}
-                              className="absolute top-2 end-2 p-1.5 text-surface/40 opacity-0 transition-opacity hover:text-surface focus:opacity-100 group-hover:opacity-100"
+                              className="absolute top-2 end-2 p-1.5 text-surface/60 opacity-0 transition-opacity hover:text-surface focus:opacity-100 group-hover:opacity-100"
                               title={t("Copy answer")}
                               aria-label="Copy response"
                             >
-                              {copiedId === msg.id ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                              {copiedId === msg.id ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
                             </button>
                           )}
-                          <div className="prose prose-sm max-w-none dark:prose-invert relative inline-block w-full pe-5 prose-headings:font-bold prose-headings:tracking-tight prose-headings:uppercase prose-p:my-2 prose-li:my-0.5">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{textContent}</ReactMarkdown>
+                          <div className="agent-md min-w-0 pe-5">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN}>{textContent}</ReactMarkdown>
                             {msg.id === messages[messages.length - 1]?.id && isLoading && (
                               <span className="inline-block w-2.5 h-3.5 bg-emerald-400 ml-1.5 animate-pulse align-middle" />
                             )}
@@ -616,12 +638,12 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
           <AgentTrace timing={requestTiming.current} tools={latestTools} isLoading={isLoading} />
 
           <div>
-            <span className="mb-2 block text-[10px] font-mono uppercase tracking-widest text-surface/50">{t("Tools")}</span>
+            <span className="mb-2 block text-[10px] font-mono uppercase tracking-widest text-surface/60">{t("Tools")}</span>
             <ul aria-label="Agent tools" className="flex flex-wrap gap-1.5 font-mono text-[11px]">
               {Object.keys(TOOL_LABELS).map((name) => {
                 const call = latestTools.findLast((tool) => tool.name === name);
                 const state = call?.state;
-                const tone = !call ? "border-surface/15 text-surface/50"
+                const tone = !call ? "border-surface/15 text-surface/60"
                   : state === "complete" ? "border-surface bg-surface text-foreground"
                   : state === "failed" ? "border-red-500 text-red-500"
                   : state === "interrupted" ? "border-surface/30 text-surface/60"
@@ -637,13 +659,13 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
           </div>
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 font-mono text-[12px] leading-[1.45]">
-            <dt className="uppercase tracking-wider text-surface/50">{t("Model")}</dt>
+            <dt className="uppercase tracking-wider text-surface/60">{t("Model")}</dt>
             <dd className="text-surface">{lastModel ? `${lastModel} · Groq` : t("gpt-oss-20b on Groq, falls back to gpt-oss-120b")}</dd>
-            <dt className="uppercase tracking-wider text-surface/50">{t("Grounding")}</dt>
+            <dt className="uppercase tracking-wider text-surface/60">{t("Grounding")}</dt>
             <dd className="text-surface/80">{t("CV + {{count}} projects in context, details via tool calls").replace("{{count}}", String(projects.length))}</dd>
-            <dt className="uppercase tracking-wider text-surface/50">{t("Guardrails")}</dt>
+            <dt className="uppercase tracking-wider text-surface/60">{t("Guardrails")}</dt>
             <dd className="text-surface/80">{t("Per-visitor rate limit · short memory · anonymous question log")}</dd>
-            <dt className="uppercase tracking-wider text-surface/50">{t("Runtime")}</dt>
+            <dt className="uppercase tracking-wider text-surface/60">{t("Runtime")}</dt>
             <dd className="text-surface/80">{t("Next.js edge route · Vercel AI SDK streaming")}</dd>
           </dl>
         </aside>

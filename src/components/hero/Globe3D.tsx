@@ -488,7 +488,7 @@ export default function Globe3D({ progress, animate }: { progress: MotionValue<n
       {place && (
         <div role="dialog" aria-label={t(place.name)} className="absolute end-0 bottom-12 w-[260px] border border-border bg-background">
           <div className="flex items-center justify-between border-b border-border px-4 py-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">{t(place.name)}</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary-on-dark">{t(place.name)}</span>
             <button onClick={() => setSelected(null)} aria-label={t("Close")} className="font-mono text-[12px] px-1 hover:bg-foreground hover:text-background">×</button>
           </div>
           <ul className="px-4 py-3 space-y-1.5 text-[13px] leading-[1.4]">

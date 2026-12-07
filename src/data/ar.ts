@@ -251,6 +251,8 @@ export const ar: Record<string, string> = {
   "Bilingual UAE Arabic/English appointment booking engine with Stripe/Square and BullMQ WhatsApp alerts.": "محرك حجز مواعيد ثنائي اللغة (عربي وإنجليزي) للإمارات مع Stripe وSquare وتنبيهات WhatsApp عبر BullMQ.",
   "Swiss brutalist AI portfolio: WebGL scenes, a tool-calling interview agent, and a live GitHub feed.": "معرض أعمال بأسلوب سويسري بروتالي: مشاهد WebGL، ووكيل مقابلات يستدعي الأدوات، وبث مباشر من GitHub.",
   "{{count}} contributions in the last year": "{{count}} مساهمة خلال العام الماضي",
+  "Less": "أقل",
+  "More": "أكثر",
   "Full technical overview, projects, and bio as Taaqib's engineering proxy.": "نظرة تقنية شاملة على المشاريع والسيرة بصفتي الوكيل الهندسي لثاقب.",
   "Situation, Task, Action, and Measurable Result with real production metrics.": "الموقف والمهمة والإجراء والنتيجة القابلة للقياس، بمؤشرات إنتاج حقيقية.",
   "For businesses": "للأنشطة التجارية",

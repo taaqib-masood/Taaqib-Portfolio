@@ -29,6 +29,7 @@ const config: Config = {
         "outline-variant": "#3a3c4e",
         primary: "#2e5bff",
         "on-primary": "#ffffff",
+        "primary-on-dark": "#5577ff", // the brand blue for small text on black: 5.5:1, where #2e5bff is 4.1:1 (WCAG AA needs 4.5)
         "primary-container": "#2e5bff",
         "on-primary-container": "#ffffff",
         secondary: "#1a1c1c",

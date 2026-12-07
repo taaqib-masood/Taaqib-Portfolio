@@ -10,7 +10,7 @@ import { Star, GitFork, Loader2, Calendar, Terminal, ArrowUpRight } from "lucide
 import type { Activity as CalendarActivity } from "react-activity-calendar";
 import { getGithubFeed } from "@/lib/github-feed";
 import type { GithubFeed } from "@/app/api/github/route";
-import { useT } from "@/components/LocaleProvider";
+import { useLocale, useT } from "@/components/LocaleProvider";
 import { contact } from "@/data/resume";
 
 const ActivityCalendar = dynamic(
@@ -96,6 +96,7 @@ const FALLBACK_REPOS: Repo[] = [
 
 export function GithubGraph() {
   const t = useT();
+  const locale = useLocale();
   const [repos, setRepos] = useState<Repo[]>(FALLBACK_REPOS);
   const [hoveredDay, setHoveredDay] = useState<CalendarActivity | null>(null);
   const [contributions, setContributions] = useState<GithubFeed["contributions"] | undefined>(undefined);
@@ -193,7 +194,11 @@ export function GithubGraph() {
                   onMouseLeave: () => setHoveredDay(null),
                 })
               }
-              labels={{ totalCount: t("{{count}} contributions in the last year") }}
+              labels={{
+                totalCount: t("{{count}} contributions in the last year"),
+                months: Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(Date.UTC(2026, m, 1))),
+                legend: { less: t("Less"), more: t("More") },
+              }}
             />
           )}
         </div>
