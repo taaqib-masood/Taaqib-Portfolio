@@ -62,21 +62,26 @@ export const MARKDOWN_ANSWER = [
   "An unbroken token: supercalifragilisticexpialidocious_supercalifragilisticexpialidocious_supercalifragilisticexpialidocious",
 ].join("\n");
 
-export type ChatScenario = "success" | "tool-error" | "interrupted" | "error" | "markdown";
+export type ChatScenario = "success" | "tool-error" | "interrupted" | "error" | "markdown" | "stream-error";
 
 /**
  * Scripts `/api/chat/stream` in the AI SDK's UI message stream protocol. Change `scenario` between messages;
- * `requests` records each body and its interview-mode header.
+ * `requests` records each body and its interview-mode header. `answer` replaces the markdown text, `status`
+ * and `error` set the failure the "error" and "stream-error" scenarios return.
  */
 export async function mockChat(page: Page) {
-  const chat = { scenario: "success" as ChatScenario, requests: [] as { body: { messages: { parts: { text: string }[] }[] }; mode: string | null }[] };
+  const chat = {
+    scenario: "success" as ChatScenario, answer: MARKDOWN_ANSWER, status: 500, error: "Mock provider unavailable",
+    requests: [] as { body: { messages: { role: string; parts: { text: string }[] }[] }; mode: string | null }[],
+  };
   await page.route("**/api/chat/stream", async (route) => {
     const req = route.request();
     chat.requests.push({ body: req.postDataJSON(), mode: req.headers()["x-interview-mode"] ?? null });
     const n = chat.requests.length, s = chat.scenario;
-    if (s === "error") return route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"Mock provider unavailable"}' });
+    if (s === "error") return route.fulfill({ status: chat.status, contentType: "application/json", body: JSON.stringify({ error: chat.error }) });
     const chunks: object[] = [{ type: "start", messageId: `mock-${n}` }, { type: "start-step" }];
-    if (s !== "markdown") {
+    if (s === "stream-error") chunks.push({ type: "error", errorText: chat.error });
+    else if (s !== "markdown") {
       chunks.push(
         { type: "tool-input-start", toolCallId: `call-${n}`, toolName: "get_project" },
         { type: "tool-input-delta", toolCallId: `call-${n}`, inputTextDelta: '{"slug":"reva-ai"}' },
@@ -88,7 +93,7 @@ export async function mockChat(page: Page) {
     }
     if (s === "success" || s === "markdown") chunks.push(
       { type: "text-start", id: "text-1" },
-      { type: "text-delta", id: "text-1", delta: s === "markdown" ? MARKDOWN_ANSWER : "Mock portfolio answer." },
+      { type: "text-delta", id: "text-1", delta: s === "markdown" ? chat.answer : "Mock portfolio answer." },
       { type: "text-end", id: "text-1" },
     );
     chunks.push(

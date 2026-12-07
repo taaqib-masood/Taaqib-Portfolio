@@ -120,6 +120,8 @@ const MARKDOWN: Components = {
   p: ({ node, children, ...props }) => (void node, <p {...props}>{withBreaks(children)}</p>),
   li: ({ node, children, ...props }) => (void node, <li {...props}>{withBreaks(children)}</li>),
   a: ({ node, ...props }) => (void node, <a {...props} target="_blank" rel="noopener noreferrer" />),
+  // No images from an answer: a model talked into it could point one anywhere. Its alt text stays.
+  img: ({ alt }) => (alt ? <span>[{alt}]</span> : null),
 };
 
 // Heuristic to generate contextual follow-ups after an assistant message
@@ -208,6 +210,9 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
           "x-interview-mode": activeMode,
           "x-locale": locale,
         }),
+        // The server reads only the last 8 messages and refuses more than 30, so a long chat sends its
+        // recent turns only (sending all of them broke every chat at the 16th question).
+        prepareSendMessagesRequest: ({ id, messages, body }) => ({ body: { ...body, id, messages: messages.slice(-8) } }),
       }),
     [activeMode, locale]
   );
@@ -603,6 +608,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                 placeholder={t("Ask about the order agent, the comment router, LTTS, or role fit...")}
                 disabled={isLoading}
                 aria-label="Chat input"
+                maxLength={2000}
                 className="flex-1 resize-none border border-surface/25 bg-transparent px-4 py-3 text-[15px] leading-[1.4] text-surface placeholder-surface/40 font-mono transition-colors focus:outline-none focus:border-surface disabled:opacity-50"
                 style={{ minHeight: 48, maxHeight: 160 }}
               />

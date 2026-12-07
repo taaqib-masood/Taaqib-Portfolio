@@ -201,7 +201,8 @@ export const tools = {
           publicRepos: user.public_repos,
           followers: user.followers,
           totalStars,
-          topRepos: repos.map((r) => ({
+          // Only the curated public repos the site shows (forks and side repos stay out of answers).
+          topRepos: repos.filter((r) => githubRepos.some((g) => g.name.toLowerCase() === r.name.toLowerCase())).map((r) => ({
             name: r.name,
             stars: r.stargazers_count,
             language: r.language,

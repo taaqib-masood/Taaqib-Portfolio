@@ -6,8 +6,9 @@ import { sendMail } from "@/lib/mail";
 export const runtime = "edge";
 
 const contactSchema = z.object({
-  // No control characters: the name goes into the email subject line.
-  name: z.string().trim().min(1).max(100).regex(/^[^\p{Cc}]+$/u),
+  // No control characters or bidi overrides: the name goes into the email subject line, where an override
+  // could make it read as something else.
+  name: z.string().trim().min(1).max(100).regex(/^[^\p{Cc}\u202A-\u202E\u2066-\u2069]+$/u),
   email: z.string().trim().email().max(200),
   message: z.string().trim().min(1).max(5_000),
 });

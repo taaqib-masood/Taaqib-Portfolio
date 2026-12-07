@@ -65,5 +65,7 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    // The API always: the prefetch exemption above let a forged "purpose: prefetch" header skip the cross-site guard.
+    "/api/:path*",
   ],
 };
