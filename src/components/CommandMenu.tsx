@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { Command as CommandIcon } from "lucide-react";
 import { useT } from "@/components/LocaleProvider";
 
-const CommandPalette = dynamic(() => import("@/components/CommandPalette"), { ssr: false });
+const loadPalette = () => import("@/components/CommandPalette");
+const CommandPalette = dynamic(loadPalette, { ssr: false });
 
 export function CommandMenu() {
   const t = useT();
@@ -15,6 +16,12 @@ export function CommandMenu() {
   // Mounted from the first open onwards, so its exit animation still plays on close.
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { if (open) setLoaded(true); }, [open]);
+  // Out of the first-load bundle, but fetched once the page is idle: loading it on the first Ctrl+K lost the
+  // letters a fast typist entered while it arrived.
+  useEffect(() => {
+    const id = (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 2000)))(() => void loadPalette());
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id);
+  }, []);
 
   useEffect(() => {
     if (open) wasOpen.current = true;

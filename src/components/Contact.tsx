@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/zod-jitless";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ParallaxNumber } from "@/components/ParallaxNumber";

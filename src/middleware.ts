@@ -15,6 +15,10 @@ function rejectCrossSiteApiWrite(request: NextRequest) {
   const origin = request.headers.get("origin");
   let originHost: string | null = null;
   try { originHost = origin ? new URL(origin).host : null; } catch { originHost = "invalid"; }
+  // No API takes more than ~240 kB (a 60-message transcript); bigger bodies are refused before any route parses them.
+  if (Number(request.headers.get("content-length") ?? 0) > 256_000) {
+    return NextResponse.json({ error: "Request too large." }, { status: 413 });
+  }
   if ((site && site !== "same-origin" && site !== "none") || (originHost && originHost !== request.headers.get("host"))) {
     return NextResponse.json({ error: "Cross-site requests are not allowed." }, { status: 403 });
   }

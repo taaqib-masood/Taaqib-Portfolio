@@ -10,7 +10,8 @@
     "qa": "node scripts/qa.mjs",
     "qa:fast": "node scripts/qa.mjs --fast",
     "qa:agent": "node --experimental-strip-types scripts/qa-agent.mjs",
-    "qa:visual:update": "next build && playwright test tests/visual.spec.ts --update-snapshots"
+    "qa:visual:update": "next build && playwright test tests/visual.spec.ts --update-snapshots",
+    "qa:headed": "next build && VIDEO=1 playwright test --headed --workers=1"
   },
   "dependencies": {
     "@ai-sdk/groq": "^3.0.52",

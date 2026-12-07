@@ -5,6 +5,8 @@ import { mockChat, mockGithub, mountLazySections, quietNetwork, useArabic } from
 // Stable by construction: a fixed clock (same time labels, same day/night), reduced motion, mocked feeds,
 // WebGL canvases masked and the fixed page chrome hidden (it is covered by the layout rules instead).
 test.use({ reducedMotion: "reduce" });
+// Baselines are taken headless (npm run qa); a headed browser antialiases text a little differently.
+test.skip(({ headless }) => !headless, "screenshot baselines are compared headless only");
 const CASES: [width: number, lang: "en" | "ar"][] = [[390, "en"], [1280, "en"], [1440, "en"], [390, "ar"], [1440, "ar"]];
 const SECTIONS = ["hero", "experience", "projects", "agent", "github", "contact"];
 
@@ -26,8 +28,14 @@ for (const [width, lang] of CASES) {
     await page.evaluate(() => document.fonts.ready);
     for (const id of SECTIONS) {
       const section = page.locator(`#${id}`);
-      await section.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(500);
+      // Scroll the whole section through the viewport first: content that fades in on view would otherwise be
+      // captured invisible (or half visible, depending on timing).
+      await page.evaluate(async (sid) => {
+        const el = document.getElementById(sid)!, top = el.getBoundingClientRect().top + scrollY;
+        for (let y = top; y < top + el.offsetHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); }
+        scrollTo(0, top);
+      }, id);
+      await page.waitForTimeout(700);
       await hideFixedChrome(page);
       await expect(section).toHaveScreenshot(`${id}-${width}-${lang}.png`, { mask: [page.locator("canvas")] });
     }
