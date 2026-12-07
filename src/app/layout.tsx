@@ -8,7 +8,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { ScrollFloor3D } from "@/components/ScrollFloor3D";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/lib/site-url";
-import { LOCALE_COOKIE, localeFromCookie } from "@/lib/i18n";
+import { AUDIENCE_COOKIE, LOCALE_COOKIE, audienceFromCookie, localeFromCookie } from "@/lib/i18n";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { ar } from "@/data/ar";
 import { Analytics } from "@vercel/analytics/react";
@@ -70,7 +70,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Language is chosen server-side from a cookie, so Arabic arrives already translated and RTL.
-  const locale = localeFromCookie((await cookies()).get(LOCALE_COOKIE)?.value);
+  const jar = await cookies();
+  const locale = localeFromCookie(jar.get(LOCALE_COOKIE)?.value);
   return (
     <html lang={locale} suppressHydrationWarning dir={locale === "ar" ? "rtl" : "ltr"}>
       <head></head>
@@ -81,7 +82,7 @@ export default async function RootLayout({
           plexArabic.variable
         )}
       >
-        <LocaleProvider locale={locale} dict={locale === "ar" ? ar : null}>
+        <LocaleProvider locale={locale} dict={locale === "ar" ? ar : null} audience={audienceFromCookie(jar.get(AUDIENCE_COOKIE)?.value)}>
           <div className="overflow-x-clip">
             {children}
           </div>

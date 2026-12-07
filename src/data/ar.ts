@@ -216,6 +216,8 @@ export const ar: Record<string, string> = {
   "Technical": "تقني",
   "Plain English": "لغة مبسطة",
   "Reading mode": "وضع القراءة",
+  "Switches project summaries between technical detail and plain English": "يبدّل ملخصات المشاريع بين التفاصيل التقنية واللغة المبسطة",
+  "Technical details": "التفاصيل التقنية",
   "Menu": "القائمة",
   "Taaqib Masood · All projects": "ثاقب مسعود · كل المشاريع",
   "Watch demo": "شاهد العرض",

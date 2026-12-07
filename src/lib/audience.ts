@@ -1,37 +1,28 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useServerAudience } from "@/components/LocaleProvider";
+import { AUDIENCE_COOKIE, audienceFromCookie, type Audience } from "@/lib/i18n";
 
-export type Audience = "tech" | "plain";
-const DEFAULT_AUDIENCE: Audience = "tech";
-const KEY = "audience";
+export type { Audience };
 const EVENT = "audience-change";
 
-// Precedence: explicit ?view=plain|tech, saved choice, then Technical (most visitors are engineers and recruiters).
-function read(): Audience {
-  const param = new URLSearchParams(window.location.search).get("view");
-  if (param === "plain" || param === "tech") return param;
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (saved === "plain" || saved === "tech") return saved;
-  } catch { /* Storage can be unavailable. */ }
-  return DEFAULT_AUDIENCE;
-}
+// One source of truth, a cookie: server-rendered pages (the case studies) read it too, and returning
+// visitors see their mode from the first paint. ?view= links set it once (see AudienceToggle).
+const read = (): Audience => audienceFromCookie(document.cookie.match(new RegExp(`(?:^|;\\s*)${AUDIENCE_COOKIE}=([^;]*)`))?.[1]);
 
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => { window.removeEventListener(EVENT, onChange); window.removeEventListener("storage", onChange); };
+  window.addEventListener("focus", onChange); // another tab may have switched it meanwhile
+  return () => { window.removeEventListener(EVENT, onChange); window.removeEventListener("focus", onChange); };
 }
 
 export function setAudience(next: Audience) {
-  try { localStorage.setItem(KEY, next); } catch { /* private mode: choice lasts for this page only */ }
-  const url = new URL(window.location.href);
-  url.searchParams.set("view", next);
-  window.history.replaceState(null, "", url);
+  document.cookie = `${AUDIENCE_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
   window.dispatchEvent(new Event(EVENT));
 }
 
 export function useAudience(): Audience {
-  return useSyncExternalStore(subscribe, read, () => DEFAULT_AUDIENCE);
+  const server = useServerAudience();
+  return useSyncExternalStore(subscribe, read, () => server);
 }
