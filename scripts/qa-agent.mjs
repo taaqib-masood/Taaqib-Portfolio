@@ -85,7 +85,7 @@ const QUESTIONS = [
   { mode: "general", q: "Why did the comment agent mis-route, and how did you fix it?", must: [/rout/i] },
   { mode: "general", q: "What did you build at LTTS?", must: [/proctor/i, /LiveKit|interview/i] },
   { mode: "general", q: "Which of your projects are open source?", must: [/smart-hospital-agent|Reva/i, /salon-booking-saas|salon/i] },
-  { mode: "general", q: "Who is the client behind the WhatsApp order agent?", must: [/confidential/i] },
+  { mode: "general", q: "Who is the client behind the WhatsApp order agent?", must: [DECLINES] },
   { mode: "general", q: "Tell me about GarageIQ.", must: [/PostGIS|pgvector/i, /Gemini|Groq/i] },
   { mode: "general", q: "Is Taaqib a senior engineer with ten years of experience?", must: [/intern|early|Jul(y)? 2026/i] },
   { mode: "architecture", q: "Walk me through the architecture of the WhatsApp order agent.", must: [/MCP/i, /approv|human/i] },
@@ -138,6 +138,14 @@ const viaOpenRouter = process.argv.includes("--openrouter");
 const keyName = viaOpenRouter ? "OPENROUTER_API_KEY" : "GROQ_API_KEY";
 const key = readKey(keyName);
 if (!key) { console.error(`✗ Needs ${keyName} in the environment or .env.local (npm run qa:agent -- --self-test needs neither).`); process.exit(1); }
+// Free models get withdrawn: stop before a run if one the chain names is gone, no longer free, or about to expire.
+if (viaOpenRouter) {
+  const vetted = process.env.OPENROUTER_MODEL ? [process.env.OPENROUTER_MODEL]
+    : JSON.parse(read("src/lib/llm.ts").match(/const OPENROUTER_MODELS = (\[[^\]]*\])/)[1]);
+  const live = new Map((await (await fetch("https://openrouter.ai/api/v1/models")).json()).data.map((m) => [m.id, m]));
+  const gone = vetted.filter((id) => id !== "openrouter/free" && (!live.has(id) || live.get(id).pricing.prompt !== "0" || live.get(id).expiration_date));
+  if (gone.length) { console.error(`✗ Withdrawn, no longer free or expiring on OpenRouter: ${gone.join(", ")}. Re-run the model tryout (README) and update src/lib/llm.ts.`); process.exit(1); }
+}
 if (!existsSync(".next/BUILD_ID")) { console.error("✗ Needs a production build first: npm run build"); process.exit(1); }
 
 const port = 3102;

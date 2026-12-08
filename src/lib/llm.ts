@@ -8,11 +8,15 @@ import { siteUrl } from "@/lib/site-url";
 // ponytail: OpenRouter speaks the same chat format, so it goes through the Groq provider instead of a second
 // SDK. Its token usage and mid-stream errors are moved to the fields the Groq parser reads (below).
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-// Capable free models with tool calling (they held every attack in testing). OpenRouter tries them in order and
-// allows 3. The free router is a separate, last hop: sharing this list, it answered whenever these were busy and
-// picked models that leaked rules, echoed HTML or sent nothing for 30-50 s. All free, so nothing is billed.
-// ponytail: free models come and go; refresh from openrouter.ai/models?supported_parameters=tools.
-const OPENROUTER_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free", "nvidia/nemotron-3.5-super-vl:free"];
+// Free models picked by testing every free tool-capable model on OpenRouter (Dec 2026: 20 attacks, then the 16
+// golden questions twice). These three held every attack; ranked by grounding: super-vl 32/32 with no invented
+// figure, ultra 27/32, lightning 22/32. Rejected: lfm-3-1.7b (confirmed the client's initial), flint and
+// scaledown/toolcall (empty replies, ~60 s), nano-omni (answered Arabic in English), gemma-4 and particle
+// (rate-limited upstream on every try). OpenRouter tries the list in order and allows 3. The free router is a
+// separate, last hop: it picks at random among all free models, including the rejected ones.
+// ponytail: free models come and go; `qa:agent -- --openrouter` stops if one is withdrawn. To refresh, pin each
+// candidate with OPENROUTER_MODEL=<id> and run the attacks and golden questions (README, Quality checks).
+const OPENROUTER_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free"];
 const NEXT_HOP = new Set([401, 403, 404, 408, 409, 429]);
 
 type Provider = "Groq" | "OpenRouter";

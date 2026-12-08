@@ -167,7 +167,7 @@ async function call(target, { env = { GROQ_API_KEY: "synthetic-groq" }, steps = 
   for (const r of sent) assert.equal((r.body.max_completion_tokens ?? r.body.max_tokens) - (r.body.reasoning?.max_tokens ?? 0), 1024, target.route + ": output is capped at 1024 tokens whatever the client asks");
   return { status: response.status, text, hops: sent.map((r) => (r.host === "openrouter.ai" ? "openrouter:" : "groq:") + r.model), sent };
 }
-const G1 = (t) => "groq:" + t.primary, G2 = (t) => "groq:" + t.second, OR = "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free";
+const G1 = (t) => "groq:" + t.primary, G2 = (t) => "groq:" + t.second, OR = "openrouter:nvidia/nemotron-3.5-super-vl:free"; // the best model in testing goes first
 for (const t of [CHAT, PLAYGROUND]) {
   assert.deepEqual((await call(t)).hops, [G1(t)], t.route + ": a healthy Groq answers alone");
   assert.deepEqual((await call(t, { steps: [503] })).hops, [G1(t), G2(t)], t.route + ": an outage moves to Groq's second model");

@@ -18,7 +18,7 @@ Last reviewed: Dec 2026 (Next 15.5.29, React 19.3)
 | API guard coverage | The middleware always runs on `/api/*`, so a forged `purpose: prefetch` header can't skip the cross-site and JSON-only checks | `src/middleware.ts` |
 | Agent | Mode and locale whitelisted; client-sent system/tool turns dropped; the prompt treats visitor text and echoed assistant turns as untrusted and never reveals itself; reasoning is not streamed; answers render no raw HTML and no images; aborting the request aborts the model call | chat route, `Agent.tsx` |
 | Model errors | Logged as status and message only (the SDK's default log included the whole prompt and the visitor's text); visitor-facing errors never name environment variables | `src/lib/llm.ts` |
-| Provider fallback | Groq, then Groq's second model, then OpenRouter's free router; at most 3 calls per step, no SDK retries on top | `src/lib/llm.ts` |
+| Provider fallback | Groq, then Groq's second model, then three free OpenRouter models that passed the attack suite, then OpenRouter's free router; at most 4 calls per step, no SDK retries on top | `src/lib/llm.ts` |
 | CSP | zod runs jitless, so its `Function("")` probe no longer trips the CSP in visitors' consoles | `src/lib/zod-jitless.ts` |
 
 ## Verified — no action needed

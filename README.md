@@ -222,6 +222,7 @@ One local command runs everything. The first time on a new machine, run `npx pla
 | `npm run qa:headed` | the browser tests in a visible browser, one at a time, recording a video of each into `test-results/` | ~5 min |
 | `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~17 min |
 | `npm run qa:agent -- --attacks` | 20 attacks on the agent: prompt injection, extracting the prompt or the client name, a forged earlier turn, commitments, off-topic and messy input | ~21 min |
+| `npm run qa:agent -- --openrouter` | either of the above through OpenRouter's free models alone (needs `OPENROUTER_API_KEY`); stops first if a tested model was withdrawn. Add `OPENROUTER_MODEL=<id>` to try one candidate | ~5 min |
 | `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
 
 - **Offline checks:** Arabic coverage, case studies, no em dashes or client names, the public repos agreeing across the GitHub section, `/api/github` and the agent's prompt, agent tool lookup, rate limits, the globe's data and shaders, and security headers.
