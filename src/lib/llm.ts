@@ -53,7 +53,9 @@ export function modelWithFallback(primary: string, fallback: string) {
           headers.set("http-referer", siteUrl);
           headers.set("x-title", "Taaqib Masood portfolio");
         }
-        const sent = { ...body, model: hop.model, ...(hop.provider === "OpenRouter" ? { usage: { include: true }, reasoning: { max_tokens: REASONING_BUDGET, exclude: true }, max_tokens: (body.max_tokens ?? 1024) + REASONING_BUDGET } : {}), ...(hop.models ? { models: hop.models } : {}) };
+        // OpenRouter gets its own reasoning budget below, so Groq's reasoning_effort stays with Groq.
+        const { reasoning_effort, ...rest } = body;
+        const sent = { ...(hop.provider === "OpenRouter" ? rest : { ...rest, ...(reasoning_effort ? { reasoning_effort } : {}) }), model: hop.model, ...(hop.provider === "OpenRouter" ? { usage: { include: true }, reasoning: { max_tokens: REASONING_BUDGET, exclude: true }, max_tokens: (body.max_tokens ?? 1024) + REASONING_BUDGET } : {}), ...(hop.models ? { models: hop.models } : {}) };
         try {
           const res = await globalThis.fetch(hop.url ?? url, { ...opts, headers, body: JSON.stringify(sent) });
           if (res.ok) {
