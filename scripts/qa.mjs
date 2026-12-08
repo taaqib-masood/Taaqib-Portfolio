@@ -9,7 +9,7 @@ import { writeFileSync } from "node:fs";
 const fast = process.argv.includes("--fast");
 const node = (script) => `node --experimental-strip-types scripts/${script}.mjs`;
 const OFFLINE = [
-  "check-content", "check-consistency", "check-tools", "check-ai-limits", "check-audience", "check-questions",
+  "check-content", "check-consistency", "check-router", "check-ai-limits", "check-audience", "check-questions",
   "check-transcript", "check-agent", "check-embedding", "check-globe", "check-isr-cache", "check-temp-artifacts",
 ];
 const steps = [

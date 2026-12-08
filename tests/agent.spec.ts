@@ -32,8 +32,8 @@ test("prefill, empty-submit guard, streamed answer, tool states and the offline 
   await expect(page.getByTestId("agent-metrics")).toHaveText(/complete.*FIRST TEXT \d+ms.*AVG.*tok\/s/);
 
   // Under the hood: the trace lists the call, its chip settles, the answer names the model that wrote it.
-  await expect(page.getByLabel("Request trace").getByText("▸ get_project()", { exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Agent tools" }).getByRole("listitem").filter({ hasText: "get_project()" })).toContainText("complete");
+  await expect(page.getByLabel("Request trace").getByText("▸ get_live_demo()", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Agent tools" }).getByRole("listitem").filter({ hasText: "get_live_demo()" })).toContainText("complete");
   await expect(page.locator("#agent").getByText("gpt-oss-20b", { exact: true })).toBeVisible();
 
   for (const [scenario, label] of [["tool-error", "× failed"], ["interrupted", "· interrupted"]] as const) {

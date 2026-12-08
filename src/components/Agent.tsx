@@ -17,62 +17,25 @@ import { useLocale, useT } from "@/components/LocaleProvider";
 import { contact } from "@/data/resume";
 import { projects } from "@/data/projects";
 import { toTranscriptMessages } from "@/lib/transcript";
-
-export type InterviewMode = "general" | "architecture" | "star" | "recruiter";
+import { STARTER_QUESTIONS, FOLLOW_UPS, type InterviewMode, type KnownQuestion } from "@/data/agent-questions";
 
 interface ModeOption {
   id: InterviewMode;
   label: string;
   description: string;
-  promptSuggestions: string[];
 }
 
+// Each mode's starter questions live in src/data/agent-questions.ts, in both languages: the router knows them
+// too, so their answers can come from the cache.
 const INTERVIEW_MODES: ModeOption[] = [
-  {
-    id: "general",
-    label: "Overview",
-    description: "Full technical overview, projects, and bio as Taaqib's engineering proxy.",
-    promptSuggestions: [
-      "How did you take the WhatsApp order agent from ~67% to ~96%?",
-      "Why did the comment agent mis-route, and how did you fix it?",
-      "What did you build at LTTS?",
-    ],
-  },
-  {
-    id: "architecture",
-    label: "System design",
-    description: "Architecture trade-offs: routing, tool design, latency budgets and data models.",
-    promptSuggestions: [
-      "Why did you move catalogue lookup out of the LLM in the order agent?",
-      "How would you design a classify-first router for a multi-agent system?",
-      "How did you close the sandbox escape in your MCP gateway?",
-    ],
-  },
-  {
-    id: "star",
-    label: "STAR",
-    description: "Situation, Task, Action, and Measurable Result with real production metrics.",
-    promptSuggestions: [
-      "Tell me about an agent that was too slow for production",
-      "Tell me about a bug that was in the orchestration, not the prompt",
-      "How did you handle false-positive alerts in the proctoring platform?",
-    ],
-  },
-  {
-    id: "recruiter",
-    label: "Recruiter",
-    description: "Short answers on role fit, stack, location and work status.",
-    promptSuggestions: [
-      "What have you delivered at Buckle Consult so far?",
-      "What does your Forward Deployed Engineer role involve?",
-      "What roles are you targeting next?",
-    ],
-  },
+  { id: "general", label: "Overview", description: "Full technical overview, projects, and bio as Taaqib's engineering proxy." },
+  { id: "architecture", label: "System design", description: "Architecture trade-offs: routing, tool design, latency budgets and data models." },
+  { id: "star", label: "STAR", description: "Situation, Task, Action, and Measurable Result with real production metrics." },
+  { id: "recruiter", label: "Recruiter", description: "Short answers on role fit, stack, location and work status." },
 ];
 
+// The tools the router can run (src/lib/tools.ts); the model itself gets none.
 const TOOL_LABELS: Record<string, string> = {
-  get_project: "get_project",
-  get_resume_section: "get_resume_section",
   get_github_stats: "get_github_stats",
   get_live_demo: "get_live_demo",
 };
@@ -95,6 +58,7 @@ function friendlyError(message: string): string {
   try {
     const parsed = JSON.parse(text) as { error?: unknown };
     if (typeof parsed?.error === "string") {
+      if (/today/i.test(parsed.error)) return "My AI agent has reached today's limit. You can still reach me directly on WhatsApp or email.";
       return /limit/i.test(parsed.error) ? "My AI agent has reached its limit for now." : "My AI agent is offline right now.";
     }
   } catch { /* not JSON */ }
@@ -125,75 +89,24 @@ const MARKDOWN: Components = {
   img: ({ alt }) => (alt ? <span>[{alt}]</span> : null),
 };
 
-// Heuristic to generate contextual follow-ups after an assistant message
-function getContextualFollowUps(text: string, currentMode: InterviewMode): string[] {
+// Heuristic to generate contextual follow-ups after an assistant message (both languages, src/data/agent-questions.ts)
+function getContextualFollowUps(text: string, currentMode: InterviewMode): KnownQuestion[] {
   const lower = text.toLowerCase();
-  if (/order agent|purchase order|rapidfuzz|catalogue/.test(lower)) {
-    return [
-      "How does the agent ask for missing quantities?",
-      "Why RapidFuzz instead of embeddings for product matching?",
-      "How did replies drop from ~1 minute to ~1.1 s?",
-    ];
-  }
-  if (/classify-first|langgraph|crewai|mis-rout|instagram|facebook/.test(lower)) {
-    return [
-      "Why classify first instead of letting agents decide?",
-      "How does the regex fast path work?",
-      "How did you move prompts and models into database config?",
-    ];
-  }
-  if (/voice agent|cartesia|word error|\bwer\b/.test(lower)) {
-    return [
-      "How did you benchmark STT on Indian-English speakers?",
-      "Why not send every request to the biggest model?",
-      "How will you compare the two voice architectures fairly?",
-    ];
-  }
-  if (lower.includes("reva") || lower.includes("whatsapp") || lower.includes("receptionist")) {
-    return [
-      "How did you structure the Supabase RLS policies?",
-      "Walk me through the WhatsApp state-machine",
-      "What was the tech stack and Razorpay payment flow?",
-    ];
-  }
-  if (lower.includes("proctoring") || lower.includes("ltts") || lower.includes("gaze") || lower.includes("livekit")) {
-    return [
-      "Why LiveKit SFU over WebRTC mesh?",
-      "How did you calibrate MediaPipe solvePnP gaze tracking?",
-      "Tell me about false positives in the proctoring engine",
-    ];
-  }
-  if (lower.includes("mcp") || lower.includes("code review") || lower.includes("claude")) {
-    return [
-      "How did the MCP pipeline verify Jira acceptance criteria?",
-      "What critical vulnerabilities did Claude 3.5 catch?",
-      "How would you scale this across 100 repositories?",
-    ];
-  }
-  if (lower.includes("github") || lower.includes("repo") || lower.includes("open-source")) {
-    return [
-      "What ML models power your stock market forecasting repo?",
-      "How did you build Reva AI's WhatsApp state machine?",
-      "How did you cut the order agent's replies from a minute to ~1 second?",
-    ];
-  }
-  if (currentMode === "recruiter") {
-    return [
-      "What are your top 3 engineering achievements?",
-      "Tell me about your experience with AI Agents and MCP",
-      "Are you open to new roles in Dubai?",
-    ];
-  }
-  return [
-    "Tell me about the hardest bug you solved at Buckle Consult",
-    "How do you test and evaluate LLM agent outputs?",
-    "Show me your GitHub open-source contributions",
-  ];
+  if (/order agent|purchase order|rapidfuzz|catalogue/.test(lower)) return FOLLOW_UPS.orderAgent;
+  if (/classify-first|langgraph|crewai|mis-rout|instagram|facebook/.test(lower)) return FOLLOW_UPS.commentRouter;
+  if (/voice agent|cartesia|word error|\bwer\b/.test(lower)) return FOLLOW_UPS.voice;
+  if (lower.includes("reva") || lower.includes("whatsapp") || lower.includes("receptionist")) return FOLLOW_UPS.reva;
+  if (lower.includes("proctoring") || lower.includes("ltts") || lower.includes("gaze") || lower.includes("livekit")) return FOLLOW_UPS.ltts;
+  if (lower.includes("mcp") || lower.includes("code review") || lower.includes("claude")) return FOLLOW_UPS.mcp;
+  if (lower.includes("github") || lower.includes("repo") || lower.includes("open-source")) return FOLLOW_UPS.github;
+  if (currentMode === "recruiter") return FOLLOW_UPS.recruiter;
+  return FOLLOW_UPS.fallback;
 }
 
 export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string | null; onMetrics?: (metrics: AgentMetrics) => void }) {
   const t = useT();
   const locale = useLocale();
+  const lang = locale === "ar" ? "ar" : "en"; // chips show and send the visitor's language, so the router knows them
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [inputValue, setInputValue] = useState("");
@@ -434,7 +347,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
                   {t("Ask me anything about my work.")}
                 </h3>
                 <div className="flex flex-col items-start gap-2 w-full">
-                  {activeModeConfig.promptSuggestions.map((prompt) => (
+                  {STARTER_QUESTIONS[activeMode].map((question) => question[lang]).map((prompt) => (
                     <button
                       key={prompt}
                       dir="auto"
@@ -554,7 +467,7 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="pt-1">
                 <span className="mb-2 block text-[10px] font-mono uppercase tracking-widest text-surface/60">{t("Ask next")}</span>
                 <div className="flex flex-wrap gap-2">
-                  {followUpSuggestions.slice(0, 3).map((prompt) => (
+                  {followUpSuggestions.slice(0, 3).map((question) => question[lang]).map((prompt) => (
                     <button
                       key={prompt}
                       dir="auto"
@@ -668,11 +581,11 @@ export function Agent({ prefillMessage, onMetrics }: { prefillMessage?: string |
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 font-mono text-[12px] leading-[1.45]">
             <dt className="uppercase tracking-wider text-surface/60">{t("Model")}</dt>
-            <dd className="text-surface">{lastModel ? `${lastModel} · ${lastProvider}` : t("gpt-oss-20b on Groq, then gpt-oss-120b, then OpenRouter's free models")}</dd>
+            <dd className="text-surface">{lastModel ? `${t(lastModel)} · ${t(lastProvider)}` : t("gpt-oss-20b on Groq, then gpt-oss-120b, then OpenRouter's free models")}</dd>
             <dt className="uppercase tracking-wider text-surface/60">{t("Grounding")}</dt>
-            <dd className="text-surface/80">{t("CV + {{count}} projects in context, details via tool calls").replace("{{count}}", String(projects.length))}</dd>
+            <dd className="text-surface/80">{t("CV + {{count}} projects in context; a deterministic router answers, caches and runs tools").replace("{{count}}", String(projects.length))}</dd>
             <dt className="uppercase tracking-wider text-surface/60">{t("Guardrails")}</dt>
-            <dd className="text-surface/80">{t("Per-visitor rate limit · short memory · anonymous question log")}</dd>
+            <dd className="text-surface/80">{t("Per-visitor hourly and daily limits · short memory · anonymous question log")}</dd>
             <dt className="uppercase tracking-wider text-surface/60">{t("Runtime")}</dt>
             <dd className="text-surface/80">{t("Next.js edge route · Vercel AI SDK streaming")}</dd>
           </dl>

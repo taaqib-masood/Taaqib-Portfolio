@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   }
 
   // --- Rate limit: 20 requests / hour / IP, 100 / day in total (playground is a demo, keep spend tight) ---
-  const { allowed, remaining } = await limitRoute("playground", req, 20, 100);
+  const { allowed, remaining } = await limitRoute("playground", req, { perHour: 20, perVisitorDay: 30, perDay: 100 });
   if (!allowed) {
     return new Response(
       JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),

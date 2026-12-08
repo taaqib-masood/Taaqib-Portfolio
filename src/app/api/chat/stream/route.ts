@@ -1,8 +1,11 @@
-import { stepCountIs, streamText, convertToModelMessages } from "ai";
-import { logModelError, modelWithFallback } from "@/lib/llm";
+import { streamText, convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse } from "ai";
+import { logModelError, modelWithFallback, OPENROUTER_MODELS } from "@/lib/llm";
 import { tools } from "@/lib/tools";
-import { limitRoute } from "@/lib/rate-limit";
+import { limitDaily, limitHourly } from "@/lib/rate-limit";
 import { logQuestion } from "@/lib/questions";
+import { normalize, routeQuestion, ruleAnswer } from "@/lib/router";
+import { readAnswer, sha256, storeAnswer } from "@/lib/answer-cache";
+import { KNOWN_QUESTIONS } from "@/data/agent-questions";
 import { projects, githubRepos } from "@/data/projects";
 import {
   aboutParagraphs,
@@ -169,8 +172,10 @@ ACTIVE INTERVIEW MODE: [RECRUITER / SCREENING]
   }
 }
 
-// --- Rate limiting: 30 msgs / hour / IP, 200 / day in total ---
+// --- Rate limiting: 30 requests an hour per visitor (all of them); model answers only: 20 a day per visitor and
+// 200 a day in total, so one visitor can't use up the day (rule and cached answers cost nothing) ---
 const MAX_REQUESTS = 30;
+const PER_VISITOR_DAY = 20;
 const DAILY_BUDGET = 200;
 // History caps: giant pasted histories would burn tokens per request. The client sends only the last
 // MAX_HISTORY_MESSAGES; the raw caps refuse anything bigger.
@@ -223,6 +228,42 @@ export async function POST(req: Request) {
     .slice(-MAX_HISTORY_MESSAGES);
   if (normalizedMessages.length === 0 || normalizedMessages.at(-1)!.role !== "user") return json(400, "Invalid messages");
 
+  const question = normalizedMessages.at(-1)!.parts[0].text;
+  // Rule answers follow the site's language, or Arabic when the visitor writes in Arabic.
+  const lang = locale === "ar" || /[\u0600-\u06FF]/.test(question) ? "ar" : "en";
+
+  // --- Hourly flood limit: every request counts, whatever answers it ---
+  const hourly = await limitHourly("chat", req, MAX_REQUESTS);
+  if (!hourly.allowed) return json(429, "The AI agent has reached its limit for now.", { "X-RateLimit-Remaining": "0" });
+
+  // --- Deterministic router (src/lib/router.ts): rules answer in code, no model and no daily budget ---
+  const decision = routeQuestion(question);
+  if (decision.via === "rule") {
+    // The router runs the tools; the trace shows them like any tool call.
+    const tool = decision.intent === "github" ? { name: "get_github_stats", input: {}, output: await tools.get_github_stats() }
+      : decision.intent === "demo" && decision.project ? { name: "get_live_demo", input: { slug: decision.project.slug }, output: await tools.get_live_demo({ slug: decision.project.slug }) }
+      : undefined;
+    void logQuestion(question, interviewMode, locale, "rule");
+    return instantAnswer(ruleAnswer(decision.intent, lang, decision.project, tool?.output, question), { model: "rules", provider: "Router" }, hourly.remaining, tool);
+  }
+
+  // --- Answer cache (src/lib/answer-cache.ts): a known chip question, or the first question of a chat ---
+  // Cacheable answers are generated from the question alone: a forged earlier turn can never end up in an answer
+  // served to someone else. A known question's project is named for the model, since the chip text may not.
+  const system = getSystemPrompt(interviewMode) + (locale === "ar"
+    ? "\n\nLANGUAGE: The visitor is using the Arabic version of the site. Answer in clear Modern Standard Arabic. Keep technical terms, product names and code identifiers in English."
+    : "");
+  const known = decision.known === undefined ? undefined : KNOWN_QUESTIONS[decision.known];
+  const standalone = known !== undefined || normalizedMessages.length === 1;
+  const cacheKey = standalone
+    ? `ans:${(await sha256(system)).slice(0, 16)}:${lang}:${known ? `k${decision.known}` : `q${await sha256(normalize(question))}`}`
+    : undefined;
+  const cached = cacheKey ? await readAnswer(cacheKey) : undefined;
+  if (cached) {
+    void logQuestion(question, interviewMode, locale, "cache");
+    return instantAnswer(cached.text, { model: cached.model, provider: "Cache" }, hourly.remaining);
+  }
+
   // --- API key guard ---
   // Visitors see a plain sentence (the client adds WhatsApp/email/LinkedIn); the cause goes to the server log only.
   if (!process.env.GROQ_API_KEY && !process.env.OPENROUTER_API_KEY) {
@@ -230,16 +271,16 @@ export async function POST(req: Request) {
     return json(503, "The AI agent is offline right now.");
   }
 
-  // --- Rate limiter ---
-  const { allowed, remaining } = await limitRoute("chat", req, MAX_REQUESTS, DAILY_BUDGET);
-  if (!allowed) return json(429, "The AI agent has reached its limit for now.", { "X-RateLimit-Remaining": "0" });
+  // --- Daily budgets: only answers that call a model count ---
+  const daily = await limitDaily("chat", req, PER_VISITOR_DAY, DAILY_BUDGET);
+  if (!daily.allowed) return json(429, "The AI agent has reached today's limit.", { "X-RateLimit-Remaining": "0" });
 
   // Anonymous question log for the monthly digest (no-op without Redis). ponytail: fire-and-forget,
   // because the streamed answer keeps the function alive far longer than this ~50 ms write; use after()
   // from next/server if answers ever stop streaming.
-  void logQuestion(normalizedMessages.at(-1)!.parts[0].text, interviewMode, locale);
+  void logQuestion(question, interviewMode, locale, "model");
 
-  // --- Stream with Groq, falling back to Groq's second model, then OpenRouter's free router (src/lib/llm.ts) ---
+  // --- Stream with Groq, falling back to Groq's second model, then OpenRouter's free models (src/lib/llm.ts) ---
   // Defaults must be models this key can actually reach: the llama-3.x ids are gated
   // ("does not exist or you do not have access to it" -> 404), which killed the request
   // ~0.2s in. Override with GROQ_MODEL / GROQ_FALLBACK_MODEL.
@@ -252,32 +293,40 @@ export async function POST(req: Request) {
   const PRIMARY_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b";
   const { model, provider } = modelWithFallback(PRIMARY_MODEL, FALLBACK_MODEL);
+  // Cached only from models that passed the attack and golden suites: never the free router's random pick.
+  const vetted = new Set([PRIMARY_MODEL, FALLBACK_MODEL, ...OPENROUTER_MODELS, process.env.OPENROUTER_MODEL]);
+  let streamFailed = false;
+  const project = known?.project && projects.find((p) => p.slug === known.project);
 
   const result = streamText({
     model,
     maxRetries: 0, // the provider chain is the retry policy; SDK retries on top would multiply calls and delay the fallback
     abortSignal: req.signal, // a visitor who leaves or presses stop stops the model call, and its token spend
     maxOutputTokens: 1024,
-    // Arabic version of the site: answer in Arabic, keep technical terms as they are.
-    system: getSystemPrompt(interviewMode) + (locale === "ar"
-      ? "\n\nLANGUAGE: The visitor is using the Arabic version of the site. Answer in clear Modern Standard Arabic. Keep technical terms, product names and code identifiers in English."
-      : ""),
-    messages: await convertToModelMessages(normalizedMessages),
-    tools,
-    stopWhen: stepCountIs(4), // allow tool-call steps if needed, but in-context knowledge answers immediately
-    onError: ({ error }) => logModelError("Chat Agent", error), // replaces the SDK's default, which logs the whole request
+    system: system + (project ? `\n\nThe visitor is asking about: ${project.title}.` : ""),
+    messages: await convertToModelMessages(standalone ? normalizedMessages.slice(-1) : normalizedMessages),
+    // No tools: everything they could look up is already in the prompt, and each call costs another full model
+    // round. The router runs the two that fetch something new (GitHub stats, demo links) before any model call.
+    onError: ({ error }) => {
+      streamFailed = true;
+      logModelError("Chat Agent", error); // replaces the SDK's default, which logs the whole request
+    },
+    // `text` is after the house rules below: no em dashes, and the empty-reply line, which is never kept.
+    onFinish: async ({ text, finishReason, response }) => {
+      if (!cacheKey || streamFailed || finishReason !== "stop" || !text.trim() || text === EMPTY_REPLY || text === EMPTY_REPLY_AR) return;
+      if (vetted.has(response.modelId)) await storeAnswer(cacheKey, { text, model: response.modelId });
+    },
     // House rules the stream enforces, whatever the model: prompts can't (testing found both on free models).
-    // 1. No em dashes (the emailed transcript included). 2. Never an empty bubble: some models put the whole reply
+    // 1. House style (houseStyle below: no em dashes, plain hyphens and spaces; the emailed transcript included). 2. Never an empty bubble: some models put the whole reply
     // in hidden reasoning and send no text, so an answer with no text and no error gets a short fallback line.
     experimental_transform: () => {
       let wrote = false, failed = false;
       // Trailing spaces and dashes wait for the next chunk: a dash can arrive alone, and " ", "\u2014", " x" must become ", x".
-      const dash = (text: string) => text.replace(/\s*\u2014\s*/g, ", ");
       let held = { id: "", text: "" };
       return new TransformStream({
         transform(part, out) {
           if (part.type === "error") failed = true;
-          if (part.type !== "text-delta" && held.text) out.enqueue({ type: "text-delta", id: held.id, text: dash(held.text) });
+          if (part.type !== "text-delta" && held.text) out.enqueue({ type: "text-delta", id: held.id, text: houseStyle(held.text) });
           if (part.type !== "text-delta") held = { id: "", text: "" };
           if (part.type === "text-delta") {
             wrote ||= part.text.trim().length > 0;
@@ -285,7 +334,7 @@ export async function POST(req: Request) {
             const tail = text.match(/[\s\u2014]*$/)?.[0] ?? "";
             held = { id: part.id, text: tail };
             if (text.length === tail.length) return;
-            part = { ...part, text: dash(text.slice(0, text.length - tail.length)) };
+            part = { ...part, text: houseStyle(text.slice(0, text.length - tail.length)) };
           }
           if (part.type === "finish" && !wrote && !failed) {
             out.enqueue({ type: "text-start", id: "empty-reply" });
@@ -304,7 +353,7 @@ export async function POST(req: Request) {
     messageMetadata: ({ part }) => part.type === "finish-step" ? { model: part.response.modelId, provider: provider() }
       : part.type === "finish" ? { outputTokens: part.totalUsage.outputTokens } : undefined,
     headers: {
-      "X-RateLimit-Remaining": String(remaining),
+      "X-RateLimit-Remaining": String(Math.min(hourly.remaining, daily.remaining)),
     },
     sendReasoning: false, // the model's private reasoning can echo the prompt; visitors get the answer only
     // The visitor sees this text, so keep it short, but say what actually went wrong.
@@ -318,4 +367,28 @@ export async function POST(req: Request) {
       return "The agent's model provider returned an error. Try again in a moment.";
     },
   });
+}
+
+// House style for every answer: no em dashes, and plain hyphens and spaces instead of the non-breaking ones some
+// models write (gpt-oss puts U+2011 inside URLs, which breaks the link: github.com/x/garageIQ\u2011landing\u2011page).
+const houseStyle = (text: string) => text.replace(/\s*\u2014\s*/g, ", ").replace(/[\u2010\u2011]/g, "-").replace(/[\u00A0\u202F]/g, " ");
+
+/** An answer that needed no model (a rule, or the cache), streamed exactly like a model's so the client can't
+ *  tell the difference except by the provider it is told. A tool the router ran shows in the trace. */
+function instantAnswer(text: string, metadata: { model: string; provider: string }, remaining: number,
+  tool?: { name: string; input: unknown; output: string }) {
+  const stream = createUIMessageStream({
+    execute: ({ writer }) => {
+      writer.write({ type: "start", messageMetadata: metadata });
+      if (tool) {
+        writer.write({ type: "tool-input-available", toolCallId: "router-tool", toolName: tool.name, input: tool.input });
+        writer.write({ type: "tool-output-available", toolCallId: "router-tool", output: tool.output });
+      }
+      writer.write({ type: "text-start", id: "answer" });
+      writer.write({ type: "text-delta", id: "answer", delta: text });
+      writer.write({ type: "text-end", id: "answer" });
+      writer.write({ type: "finish", messageMetadata: { ...metadata, outputTokens: 0 } });
+    },
+  });
+  return createUIMessageStreamResponse({ stream, headers: { "X-RateLimit-Remaining": String(remaining) } });
 }

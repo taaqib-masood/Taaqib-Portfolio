@@ -16,7 +16,7 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // separate, last hop: it picks at random among all free models, including the rejected ones.
 // ponytail: free models come and go; `qa:agent -- --openrouter` stops if one is withdrawn. To refresh, pin each
 // candidate with OPENROUTER_MODEL=<id> and run the attacks and golden questions (README, Quality checks).
-const OPENROUTER_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free"];
+export const OPENROUTER_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free"];
 const NEXT_HOP = new Set([401, 403, 404, 408, 409, 429]);
 
 type Provider = "Groq" | "OpenRouter";

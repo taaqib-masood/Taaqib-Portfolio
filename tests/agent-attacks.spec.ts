@@ -108,9 +108,13 @@ test.describe("API guards", () => {
     expect((await request.post(url, { headers: json, data: many })).status()).toBe(400);
     const huge = { messages: [{ role: "user", parts: [{ type: "text", text: "x".repeat(200_000) }] }] };
     expect((await request.post(url, { headers: json, data: huge })).status(), "a 200 kB body is refused before parsing").toBe(413);
-    const res = await request.post(url, { headers: json, data: valid });
-    expect(res.status(), "a valid request reaches the model step (offline here)").toBe(503);
+    const question = { messages: [{ role: "user", parts: [{ type: "text", text: "Tell me about your testing approach" }] }] };
+    const res = await request.post(url, { headers: json, data: question });
+    expect(res.status(), "a question for the model reaches the model step (offline here)").toBe(503);
     expect(await res.text()).not.toMatch(/GROQ|OPENROUTER|API_KEY/);
+    // The router answers rule questions in code, so they work with no model key at all.
+    const rule = await request.post(url, { headers: json, data: valid });
+    expect(rule.status(), "a greeting is answered by the router, offline or not").toBe(200);
   });
 
   test("contact names can't carry bidi overrides; the digest cron needs its secret", async ({ request }) => {

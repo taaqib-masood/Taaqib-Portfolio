@@ -38,6 +38,12 @@ const digest = formatDigest(raw);
 assert.equal(digest.count, 2);
 assert.ok(digest.text.indexOf("Oldest") < digest.text.indexOf("Newest"));
 assert.match(digest.text, /2026-12-03 · recruiter · Arabic\n {2}Newest/);
+// What answered each question, and the totals: the evidence for (or against) a bigger cache.
+await logQuestion("Who is the client?", "general", "en", "rule");
+assert.equal(JSON.parse(sent[0][2]).via, "rule");
+const routed = formatDigest([JSON.stringify({ at: "2026-12-04T10:00:00Z", q: "Cached", via: "cache" }), JSON.stringify({ at: "2026-12-04T09:00:00Z", q: "Ruled", via: "rule" })]);
+assert.match(routed.text, /Answered by: rules 1 · cache 1 · model 0/);
+assert.match(routed.text, /2026-12-04 · general · cache\n {2}Cached/);
 
 // Trim after sending: Redis LTRIM semantics (inclusive stop, negative = from the end).
 const ltrim = (list, [cmd, key, start, stop]) => {

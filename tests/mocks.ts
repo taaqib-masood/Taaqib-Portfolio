@@ -56,7 +56,7 @@ export const MARKDOWN_ANSWER = [
   "| smart-hospital-agent | AI-powered WhatsApp receptionist | Next 13, TypeScript, Supabase (PostgreSQL + RLS), WhatsApp Cloud API, Razorpay | • Deterministic WhatsApp FSM (idle→greeting→collect_name→show_doctors→confirm_slot→booked)<br>• Multi-tenant auth via 13 RLS tables<br>• Razorpay webhook for deposit reconciliation |",
   "| stock-market-forecasting-risk-analytics | Quant-ML trading platform | Python 3.11, ARIMA, LightGBM, FinBERT, SHAP, MLflow | • Feature-engineered pipeline: ARIMA + LightGBM ensemble<br>• Risk rules enforced in a declarative config |",
   "",
-  "- Grounded in my CV, details via `get_project`",
+  "- Grounded in my CV, demos via `get_live_demo`",
   "- Code is on [GitHub](https://github.com/taaqib-masood)",
   "",
   "An unbroken token: supercalifragilisticexpialidocious_supercalifragilisticexpialidocious_supercalifragilisticexpialidocious",
@@ -83,9 +83,9 @@ export async function mockChat(page: Page) {
     if (s === "stream-error") chunks.push({ type: "error", errorText: chat.error });
     else if (s !== "markdown") {
       chunks.push(
-        { type: "tool-input-start", toolCallId: `call-${n}`, toolName: "get_project" },
-        { type: "tool-input-delta", toolCallId: `call-${n}`, inputTextDelta: '{"slug":"reva-ai"}' },
-        { type: "tool-input-available", toolCallId: `call-${n}`, toolName: "get_project", input: { slug: "reva-ai" } },
+        { type: "tool-input-start", toolCallId: `call-${n}`, toolName: "get_live_demo" },
+        { type: "tool-input-delta", toolCallId: `call-${n}`, inputTextDelta: '{"slug":"smart-hospital-agent"}' },
+        { type: "tool-input-available", toolCallId: `call-${n}`, toolName: "get_live_demo", input: { slug: "smart-hospital-agent" } },
       );
       if (s !== "interrupted") chunks.push(s === "tool-error"
         ? { type: "tool-output-error", toolCallId: `call-${n}`, errorText: "Mock tool failed" }
