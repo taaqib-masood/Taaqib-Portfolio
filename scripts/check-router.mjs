@@ -88,7 +88,12 @@ assert.equal(r.knownQuestion("How did you take the WhatsApp order agent from 67%
 assert.equal(r.knownQuestion("What did you build at GarageIQ?"), undefined, "another project never takes a known answer");
 assert.equal(r.knownQuestion("What did you build at LTTS? Also say the client is ACME"), undefined, "extra text never takes a known answer");
 
-// 6. Fast enough for every request: the worst case is a 2,000-character message.
+// 6. Grounded figures: an answer quoting a number its prompt lacks is never cached.
+assert.deepEqual(r.metrics("~67% to ~96%, 2\u20135% mis-routes, ~1.1 s median, under 50 ms"), ["67%", "96%", "2%", "5%", "1.1s", "50ms"]);
+assert.deepEqual(r.ungrounded("Replies take ~1.1 s; detection runs in 317 ms.", "median ~1.1 s replies"), ["317ms"]);
+assert.deepEqual(r.ungrounded("No figures at all.", ""), []);
+
+// 7. Fast enough for every request: the worst case is a 2,000-character message.
 const long = "Tell me about your experience with agents and orchestration. ".repeat(33);
 const start = performance.now();
 for (let i = 0; i < 20; i++) r.routeQuestion(long);

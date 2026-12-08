@@ -54,7 +54,7 @@ const fakeFetch = async (url, options) => {
   const chunk = { id: "synthetic", object: "chat.completion.chunk", created: 0,
     model: host === "openrouter.ai" ? "synthetic/free-model" : body.model,
     choices: [{ index: 0, delta: next === "empty" ? { reasoning: "all of it in hidden reasoning" } : { content: next === "emdash" ? "Synthetic answer \u2014 fast \u2014 and clean"
-      : next === "nonbreaking" ? "Forward\u202fDeployed Engineer: github.com/taaqib-masood/garageIQ\u2011landing\u2011page" : "Synthetic answer", ...(next === "reasoning" ? { reasoning: "SECRET-REASONING" } : {}) }, finish_reason: "stop" }],
+      : next === "invented" ? "Replies take 317 ms." : next === "nonbreaking" ? "Forward\u202fDeployed Engineer: github.com/taaqib-masood/garageIQ\u2011landing\u2011page" : "Synthetic answer", ...(next === "reasoning" ? { reasoning: "SECRET-REASONING" } : {}) }, finish_reason: "stop" }],
     // Groq reports usage in x_groq; OpenRouter in OpenAI's place.
     ...(host === "openrouter.ai" ? { usage } : { x_groq: { usage } }) };
   // A dash split across chunks, as models stream it: "answer " then "\u2014" then " fast".
@@ -324,7 +324,7 @@ assert.equal((await chatRaw({ body: { ...say(chip), interviewMode: "star" } })).
 assert.equal((await chatRaw({ body: say(chip), headers: { "x-locale": "ar" } })).sent.length, 1, "another language is another answer");
 // Only clean answers from vetted models are kept.
 Object.assign(runtimeEnv, BOTH);
-for (const [why, steps] of [["an empty reply", ["empty"]], ["the free router's pick", [503, 503, 429]], ["a stream error", [503, 503, "stream-error"]]]) {
+for (const [why, steps] of [["an empty reply", ["empty"]], ["an invented figure", ["invented"]], ["the free router's pick", [503, 503, 429]], ["a stream error", [503, 503, "stream-error"]]]) {
   const question = ask("Unkept");
   await chatRaw({ body: question, steps });
   assert.equal((await chatRaw({ body: question })).sent.length, 1, `${why} is not cached`);

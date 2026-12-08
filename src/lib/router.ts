@@ -180,6 +180,18 @@ export function routeQuestion(text: string): Decision {
   return { via: "model", known: knownQuestion(text, named), project };
 }
 
+// --- Grounded figures ---------------------------------------------------------------------------------------
+// Percentages and durations as answers quote them ("~67%", "2-5%", "1.1 s", "<50 ms"); both ends of a range count.
+const METRIC = /(?<![\w.])(?:(\d+(?:\.\d+)?)\s?[-\u2013]\s?)?(\d+(?:\.\d+)?)\s?(%|ms\b|milliseconds?\b|s\b|secs?\b|seconds?\b|min\b|mins\b|minutes?\b)/gi;
+const unit = (u: string) => (u === "%" ? "%" : /^(ms|milli)/i.test(u) ? "ms" : /^min/i.test(u) ? "min" : "s");
+export const metrics = (text: string) => [...text.matchAll(METRIC)].flatMap((m) => [m[1], m[2]].filter(Boolean).map((n) => n + unit(m[3])));
+/** Figures an answer quotes that its prompt doesn't contain. An answer with any is never cached: the cache would
+ *  repeat an invented number to every visitor for a week. */
+export function ungrounded(answer: string, prompt: string): string[] {
+  const known = new Set(metrics(prompt));
+  return metrics(answer).filter((m) => !known.has(m));
+}
+
 // --- Rule answers --------------------------------------------------------------------------------------------
 type Lang = "en" | "ar";
 const tr = (text: string) => ar[text] ?? text;

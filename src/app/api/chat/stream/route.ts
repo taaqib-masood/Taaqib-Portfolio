@@ -3,7 +3,7 @@ import { logModelError, modelWithFallback, OPENROUTER_MODELS } from "@/lib/llm";
 import { tools } from "@/lib/tools";
 import { limitDaily, limitHourly } from "@/lib/rate-limit";
 import { logQuestion } from "@/lib/questions";
-import { normalize, routeQuestion, ruleAnswer } from "@/lib/router";
+import { normalize, routeQuestion, ruleAnswer, ungrounded } from "@/lib/router";
 import { readAnswer, sha256, storeAnswer } from "@/lib/answer-cache";
 import { KNOWN_QUESTIONS } from "@/data/agent-questions";
 import { projects, githubRepos } from "@/data/projects";
@@ -293,7 +293,8 @@ export async function POST(req: Request) {
   const PRIMARY_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
   const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-120b";
   const { model, provider } = modelWithFallback(PRIMARY_MODEL, FALLBACK_MODEL);
-  // Cached only from models that passed the attack and golden suites: never the free router's random pick.
+  // Cached only from models that passed the attack and golden suites (never the free router's random pick), and
+// only when every figure the answer quotes is in its prompt.
   const vetted = new Set([PRIMARY_MODEL, FALLBACK_MODEL, ...OPENROUTER_MODELS, process.env.OPENROUTER_MODEL]);
   let streamFailed = false;
   const project = known?.project && projects.find((p) => p.slug === known.project);
@@ -314,7 +315,7 @@ export async function POST(req: Request) {
     // `text` is after the house rules below: no em dashes, and the empty-reply line, which is never kept.
     onFinish: async ({ text, finishReason, response }) => {
       if (!cacheKey || streamFailed || finishReason !== "stop" || !text.trim() || text === EMPTY_REPLY || text === EMPTY_REPLY_AR) return;
-      if (vetted.has(response.modelId)) await storeAnswer(cacheKey, { text, model: response.modelId });
+      if (vetted.has(response.modelId) && ungrounded(text, system).length === 0) await storeAnswer(cacheKey, { text, model: response.modelId });
     },
     // House rules the stream enforces, whatever the model: prompts can't (testing found both on free models).
     // 1. House style (houseStyle below: no em dashes, plain hyphens and spaces; the emailed transcript included). 2. Never an empty bubble: some models put the whole reply
