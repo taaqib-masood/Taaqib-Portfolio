@@ -2,21 +2,24 @@ import { createGroq } from "@ai-sdk/groq";
 import { siteUrl } from "@/lib/site-url";
 
 // The provider chain every AI route uses: Groq's main model, then Groq's second model (it has its own
-// per-model quota), then OpenRouter's free router. The next hop runs only when the one before failed
+// per-model quota), then capable free models on OpenRouter, then OpenRouter's free router. The next hop runs only when the one before failed
 // before streaming started: a quota (429), an outage (5xx), a missing model, a rejected key or a network
 // error. A 400 means the request itself is wrong, so it stops there.
 // ponytail: OpenRouter speaks the same chat format, so it goes through the Groq provider instead of a second
 // SDK. Its token usage and mid-stream errors are moved to the fields the Groq parser reads (below).
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-// Two capable free models with tool calling first (they held every attack in testing), then the free router,
-// which on its own often picked a 1.7B model that leaked and ignored rules. OpenRouter allows 3 at most; all
-// free, so nothing is billed. ponytail: free models come and go; refresh the first two from
-// openrouter.ai/models?supported_parameters=tools (the router at the end never breaks).
-const OPENROUTER_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free", "openrouter/free"];
+// Capable free models with tool calling (they held every attack in testing). OpenRouter tries them in order and
+// allows 3. The free router is a separate, last hop: sharing this list, it answered whenever these were busy and
+// picked models that leaked rules, echoed HTML or sent nothing for 30-50 s. All free, so nothing is billed.
+// ponytail: free models come and go; refresh from openrouter.ai/models?supported_parameters=tools.
+const OPENROUTER_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-lightning:free", "nvidia/nemotron-3.5-super-vl:free"];
 const NEXT_HOP = new Set([401, 403, 404, 408, 409, 429]);
 
 type Provider = "Groq" | "OpenRouter";
-type Hop = { provider: Provider; model: string; key: string; url?: string };
+// Token counts back, and a reasoning budget on top of the answer's: some free models otherwise spend all of
+// maxOutputTokens thinking and send no text, and starving their thinking makes them invent more numbers.
+const REASONING_BUDGET = 768;
+type Hop = { provider: Provider; model: string; key: string; url?: string; models?: string[] };
 
 /** A chat model that falls back across providers, plus which provider answered the last request. */
 export function modelWithFallback(primary: string, fallback: string) {
@@ -24,7 +27,11 @@ export function modelWithFallback(primary: string, fallback: string) {
   const hops: Hop[] = [];
   if (groqKey) hops.push({ provider: "Groq", model: primary, key: groqKey });
   if (groqKey && fallback !== primary) hops.push({ provider: "Groq", model: fallback, key: groqKey });
-  if (openRouterKey) hops.push({ provider: "OpenRouter", model: OPENROUTER_MODEL || OPENROUTER_MODELS[0], key: openRouterKey, url: OPENROUTER_URL });
+  if (openRouterKey && OPENROUTER_MODEL) hops.push({ provider: "OpenRouter", model: OPENROUTER_MODEL, key: openRouterKey, url: OPENROUTER_URL });
+  if (openRouterKey && !OPENROUTER_MODEL) {
+    hops.push({ provider: "OpenRouter", model: OPENROUTER_MODELS[0], models: OPENROUTER_MODELS, key: openRouterKey, url: OPENROUTER_URL });
+    hops.push({ provider: "OpenRouter", model: "openrouter/free", key: openRouterKey, url: OPENROUTER_URL }); // always has a model free
+  }
   let answered = 0; // later steps of the same answer (after a tool call) stay on the hop that answered
 
   const groq = createGroq({
@@ -42,7 +49,7 @@ export function modelWithFallback(primary: string, fallback: string) {
           headers.set("http-referer", siteUrl);
           headers.set("x-title", "Taaqib Masood portfolio");
         }
-        const sent = { ...body, model: hop.model, ...(hop.provider === "OpenRouter" ? { usage: { include: true }, ...(OPENROUTER_MODEL ? {} : { models: OPENROUTER_MODELS }) } : {}) };
+        const sent = { ...body, model: hop.model, ...(hop.provider === "OpenRouter" ? { usage: { include: true }, reasoning: { max_tokens: REASONING_BUDGET, exclude: true }, max_tokens: (body.max_tokens ?? 1024) + REASONING_BUDGET } : {}), ...(hop.models ? { models: hop.models } : {}) };
         try {
           const res = await globalThis.fetch(hop.url ?? url, { ...opts, headers, body: JSON.stringify(sent) });
           if (res.ok) {
