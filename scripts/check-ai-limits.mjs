@@ -200,13 +200,10 @@ const fallback = await call(CHAT, { env: BOTH, steps: [503, 503] });
 assert.match(fallback.text, /"provider":"OpenRouter"/, "the client is told OpenRouter answered");
 assert.match(fallback.text, /"model":"synthetic\/free-model"/, "and which free model the router picked");
 assert.match(fallback.text, /"outputTokens":7/, "OpenRouter's token usage survives the Groq parser");
-// One answer that fell through to OpenRouter: Groq's hops reason briefly, OpenRouter's has its own budget.
-assert.deepEqual(fallback.sent.map((r) => r.body.reasoning_effort), ["low", "low", undefined], "gpt-oss reasons briefly, leaving its 1,024 tokens for the answer");
 const orBody = requests.findLast((r) => r.host === "openrouter.ai").body;
 assert.deepEqual([orBody.reasoning, orBody.max_tokens], [{ max_tokens: 768, exclude: true }, 1024 + 768],
   "OpenRouter gets a reasoning budget on top of the answer's, so a thinking model still leaves room for the answer");
 assert.equal(healthy.sent[0].body.tools, undefined, "the chat model gets no tools: one round per answer");
-
 const midStream = await call(CHAT, { env: BOTH, steps: [503, 503, "stream-error"] });
 assert.match(midStream.text, /"type":"error"/, "an OpenRouter error inside the stream reaches the visitor as an error, not a silent cut");
 assert.doesNotMatch(midStream.text + fallback.text, /GROQ_API_KEY|OPENROUTER_API_KEY/, "visitors never see environment variable names");

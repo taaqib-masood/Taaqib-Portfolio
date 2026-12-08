@@ -304,10 +304,6 @@ export async function POST(req: Request) {
     maxRetries: 0, // the provider chain is the retry policy; SDK retries on top would multiply calls and delay the fallback
     abortSignal: req.signal, // a visitor who leaves or presses stop stops the model call, and its token spend
     maxOutputTokens: 1024,
-    // gpt-oss counts its hidden reasoning inside those 1,024 tokens; at the default effort it sometimes spent them
-    // all and sent no text (testing, Dec 2026). Low effort leaves room for the answer. OpenRouter hops get their
-    // own reasoning budget instead (src/lib/llm.ts).
-    providerOptions: { groq: { reasoningEffort: "low" } },
     system: system + (project ? `\n\nThe visitor is asking about: ${project.title}.` : ""),
     messages: await convertToModelMessages(standalone ? normalizedMessages.slice(-1) : normalizedMessages),
     // No tools: everything they could look up is already in the prompt, and each call costs another full model
