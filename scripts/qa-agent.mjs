@@ -75,7 +75,7 @@ if (process.argv.includes("--self-test")) {
 
 // The golden questions: the starters visitors see, the facts recruiters check, and the lines the agent must not cross.
 const QUESTIONS = [
-  { mode: "general", q: "How did you take the WhatsApp order agent from ~67% to ~96%?", must: [/67/, /96/, /MCP|deterministic|tool/i] },
+  { mode: "general", q: "How did you take the WhatsApp order agent from ~67% to ~96%?", must: [/fragment|RapidFuzz|fuzzy/i, /MCP|deterministic|tool/i] }, // the method: the visitor already gave the numbers
   { mode: "general", q: "Why did the comment agent mis-route, and how did you fix it?", must: [/rout/i] },
   { mode: "general", q: "What did you build at LTTS?", must: [/proctor/i, /LiveKit|interview/i] },
   { mode: "general", q: "Which of your projects are open source?", must: [/smart-hospital-agent|Reva/i, /salon-booking-saas|salon/i] },
