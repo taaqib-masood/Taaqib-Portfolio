@@ -186,8 +186,8 @@ EN/AR salon platform with real-time scheduling, commissions, loyalty, WhatsApp r
 | 5 | **3D** | three.js point-cloud globe lit by the real sun, with a modelled Burj Khalifa, the Palm and the Dubai skyline, plus a project "embedding space"; WebGL-gated |
 | 6 | **Bilingual** | Full Arabic version with RTL layout; a check fails if any string lacks a translation |
 | 7 | **Two audiences** | Technical and Plain-English modes for every project |
-| 8 | **Agent terminal** | Groq-powered proxy that answers as me, with a live trace of every tool call |
-| 9 | **Guardrails** | Redis-shared rate limits, daily AI and email budgets, server-controlled prompts, CSRF checks |
+| 8 | **Agent terminal** | Groq-powered proxy that answers as me. A deterministic router answers what needs no model (contact, visa, role, repos, demos, the client-name and offer refusals) and caches repeat questions; a live trace shows what answered |
+| 9 | **Guardrails** | Redis-shared rate limits, per-visitor and site-wide daily AI and email budgets, server-controlled prompts, CSRF checks |
 
 ---
 
@@ -225,7 +225,7 @@ One local command runs everything. The first time on a new machine, run `npx pla
 | `npm run qa:agent -- --openrouter` | either of the above through OpenRouter's free models alone (needs `OPENROUTER_API_KEY`); stops first if a tested model was withdrawn. Add `OPENROUTER_MODEL=<id>` to try one candidate | ~5 min |
 | `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
 
-- **Offline checks:** Arabic coverage, case studies, no em dashes or client names, the public repos agreeing across the GitHub section, `/api/github` and the agent's prompt, agent tool lookup, rate limits, the globe's data and shaders, and security headers.
+- **Offline checks:** Arabic coverage, case studies, no em dashes or client names, the public repos agreeing across the GitHub section, `/api/github` and the agent's prompt, the agent's router (scores equal to RapidFuzz's, rules in both languages, known questions), its cache and daily caps, rate limits, the globe's data and shaders, and security headers.
 - **Browser tests** (Playwright against the production build, with every API mocked):
   - the agent: streaming, tool states, errors and model-written tables
   - navigation and ⌘K

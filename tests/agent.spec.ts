@@ -47,6 +47,11 @@ test("prefill, empty-submit guard, streamed answer, tool states and the offline 
   await expect(page.locator("#agent [role=alert]").filter({ hasText: "agent is offline" })).toBeVisible();
   await expect(page.getByTestId("agent-metrics")).toContainText("error · FIRST TEXT --");
   await expect(page.getByTestId("agent-metrics")).not.toContainText("tok/s");
+
+  // The daily cap names itself, so a visitor knows to come back tomorrow or reach out directly.
+  Object.assign(chat, { status: 429, error: "The AI agent has reached today's limit." });
+  await send(page, "Test daily cap");
+  await expect(page.locator("#agent [role=alert]").filter({ hasText: "reached today's limit" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
