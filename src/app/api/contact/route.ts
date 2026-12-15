@@ -6,8 +6,9 @@ import { sendMail } from "@/lib/mail";
 export const runtime = "edge";
 
 const contactSchema = z.object({
-  // No control characters: the name goes into the email subject line.
-  name: z.string().trim().min(1).max(100).regex(/^[^\p{Cc}]+$/u),
+  // No control characters or bidi overrides: the name goes into the email subject line, where an override
+  // could make it read as something else.
+  name: z.string().trim().min(1).max(100).regex(/^[^\p{Cc}\u202A-\u202E\u2066-\u2069]+$/u),
   email: z.string().trim().email().max(200),
   message: z.string().trim().min(1).max(5_000),
 });
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     const { name, email, message } = parsed.data;
 
     // --- Rate limit: 5 submissions / hour / IP, 40 / day in total (stays under the Resend daily quota) ---
-    const { allowed } = await limitRoute("contact", req, 5, 40);
+    const { allowed } = await limitRoute("contact", req, { perHour: 5, perVisitorDay: 10, perDay: 40 });
     if (!allowed) {
       return NextResponse.json(
         { error: "Too many messages. Please try again later." },

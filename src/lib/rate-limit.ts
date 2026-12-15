@@ -41,8 +41,8 @@ const INCR_SCRIPT = `local c = redis.call('INCR', KEYS[1])
 if c == 1 or redis.call('PTTL', KEYS[1]) < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 return {c, redis.call('PTTL', KEYS[1])}`;
 
-// Fixed-window counter shared by all instances. Null when unconfigured, unreachable or slow.
-async function sharedCount(key: string, windowMs: number, now: number): Promise<Entry | null> {
+/** Runs commands on Upstash Redis (REST pipeline). Null when unconfigured, unreachable or slow (2s cap). */
+export async function redis(commands: (string | number)[][]): Promise<{ result?: unknown; error?: string }[] | null> {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) return null;
@@ -51,16 +51,20 @@ async function sharedCount(key: string, windowMs: number, now: number): Promise<
       method: "POST",
       signal: AbortSignal.timeout(2000),
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify([["EVAL", INCR_SCRIPT, "1", `rl:${key}`, String(windowMs)]]),
+      body: JSON.stringify(commands),
     });
-    if (!res.ok) return null;
-    const [reply] = (await res.json()) as { result?: unknown }[];
-    const [count, ttl] = Array.isArray(reply?.result) ? reply.result : [];
-    if (typeof count !== "number") return null;
-    return { count, resetAt: now + (typeof ttl === "number" && ttl > 0 ? ttl : windowMs) };
+    return res.ok ? ((await res.json()) as { result?: unknown; error?: string }[]) : null;
   } catch {
     return null;
   }
+}
+
+// Fixed-window counter shared by all instances. Null when unconfigured, unreachable or slow.
+async function sharedCount(key: string, windowMs: number, now: number): Promise<Entry | null> {
+  const reply = (await redis([["EVAL", INCR_SCRIPT, "1", `rl:${key}`, String(windowMs)]]))?.[0];
+  const [count, ttl] = Array.isArray(reply?.result) ? reply.result : [];
+  if (typeof count !== "number") return null;
+  return { count, resetAt: now + (typeof ttl === "number" && ttl > 0 ? ttl : windowMs) };
 }
 
 export async function rateLimit(key: string, max: number, windowMs: number): Promise<Result> {
@@ -70,13 +74,23 @@ export async function rateLimit(key: string, max: number, windowMs: number): Pro
   return { allowed: count <= max, remaining: Math.max(0, max - count), resetAt };
 }
 
-// Per-visitor hourly limit, then a daily budget for the whole route, so many addresses
-// together still can't exceed a known Groq/Resend spend.
-export async function limitRoute(route: string, req: Request, perHour: number, perDay: number): Promise<Result> {
-  const visitor = await rateLimit(`${route}:${getClientIp(req)}`, perHour, HOUR);
-  if (!visitor.allowed) return visitor;
+/** Per-visitor hourly flood limit: every request counts. */
+export const limitHourly = (route: string, req: Request, perHour: number) => rateLimit(`${route}:${getClientIp(req)}`, perHour, HOUR);
+
+/** The daily budgets, for requests that spend (a model call, an email): per visitor, so one visitor can't use up
+ *  the day, then for the whole route, so many visitors together can't exceed a known Groq/Resend spend.
+ *  `daily` marks a refusal that lasts until tomorrow. Per-visitor keys may be evicted from memory; route ones never. */
+export async function limitDaily(route: string, req: Request, perVisitorDay: number, perDay: number): Promise<Result & { daily?: boolean }> {
+  const visitor = await rateLimit(`day:${route}:${getClientIp(req)}`, perVisitorDay, DAY);
+  if (!visitor.allowed) return { ...visitor, daily: true };
   const global = await rateLimit(`daily:${route}`, perDay, DAY);
-  return global.allowed ? visitor : global;
+  return global.allowed ? visitor : { ...global, daily: true };
+}
+
+/** Hourly, then daily, for routes where every request spends. */
+export async function limitRoute(route: string, req: Request, limits: { perHour: number; perVisitorDay: number; perDay: number }) {
+  const hourly = await limitHourly(route, req, limits.perHour);
+  return hourly.allowed ? limitDaily(route, req, limits.perVisitorDay, limits.perDay) : hourly;
 }
 
 // IPv6 clients get a whole /64 each (one subscriber line), so rotating addresses inside it doesn't reset the count.

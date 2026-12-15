@@ -85,6 +85,9 @@ function Scene({ projects, activeSkill, progress, animate }: { projects: Project
   useEffect(() => () => { points.dispose(); lines.dispose(); }, [points, lines]);
 
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uFocus: { value: 0 }, uPixelRatio: { value: gl.getPixelRatio() } }), [gl]);
+  // Built here: <shaderMaterial uniforms={...}> copies each uniform, so the per-frame values below never reached the GPU.
+  const material = useMemo(() => new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, transparent: true, depthWrite: false }), [uniforms]);
+  useEffect(() => () => material.dispose(), [material]);
   const look = useMemo(() => new THREE.Vector3(), []);
   const target = useMemo(() => new THREE.Vector3(), []);
   const eye = useMemo(() => new THREE.Vector3(), []);
@@ -105,9 +108,7 @@ function Scene({ projects, activeSkill, progress, animate }: { projects: Project
 
   return (
     <>
-      <points geometry={points}>
-        <shaderMaterial vertexShader={vertex} fragmentShader={fragment} uniforms={uniforms} transparent depthWrite={false} />
-      </points>
+      <points geometry={points} material={material} />
       <lineSegments geometry={lines}>
         <lineBasicMaterial vertexColors transparent opacity={0.6} />
       </lineSegments>

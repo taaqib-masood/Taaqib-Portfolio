@@ -53,19 +53,6 @@ export const githubRepos: GithubRepoInfo[] = [
     ]
   },
   {
-    name: "predictive-maintenance-industrial-machinery",
-    title: "Predictive Maintenance of Industrial Machinery",
-    description: "Hybrid AI system integrating GBM, LSTM, and CNN under a confidence-weighted meta-controller for turbofan engine degradation forecasting on NASA CMAPSS dataset.",
-    language: "Python",
-    url: "https://github.com/taaqib-masood/predictive-maintenance-industrial-machinery",
-    category: "ML & Edge AI",
-    highlights: [
-      "MAE 15.31 and RMSE 17.22, outperforming each model on its own",
-      "Processes vibration and thermal sensor telemetry across time and frequency domains (FFT)",
-      "Quantized and converted to TensorFlow Lite for low-latency inference on edge devices"
-    ]
-  },
-  {
     name: "salon-booking-saas",
     title: "Salon Booking SaaS (UAE)",
     description: "Production-grade multi-tenant salon management platform tailored for UAE businesses with bilingual EN/AR interface and RTL layout.",
@@ -77,20 +64,6 @@ export const githubRepos: GithubRepoInfo[] = [
       "UAE VAT-compliant payments via Stripe and Square POS",
       "Redis + BullMQ asynchronous job queues for SMS/WhatsApp reminders",
       "Containerized with Docker and orchestrated with Kubernetes; Terraform-provisioned infra"
-    ]
-  },
-  {
-    name: "atlas-ai",
-    title: "Atlas AI: AI Tool Directory",
-    description: "Production AI tool directory: 91 curated tools across 13 categories, explainable recommendations, favorites, dashboard, and an admin workflow with a full change-history ledger. Zero runtime dependencies.",
-    language: "JavaScript",
-    url: "https://github.com/taaqib-masood/atlas-ai",
-    category: "Full-Stack",
-    highlights: [
-      "Server-rendered Node.js (>= 22.5) with zero runtime dependencies and no build step",
-      "Built-in SQLite (node:sqlite) with an automatic JSON-file fallback behind one DAO interface",
-      "scrypt password hashing, sessions, CSRF protection and rate-limited auth, all hand-rolled",
-      "Explainable rule-based recommender that shows why each tool was suggested"
     ]
   },
   {
@@ -189,6 +162,7 @@ export const projects: Project[] = [
   },
   {
     slug: "ltts-proctoring-portal",
+    aliases: ["ltts", "ltts portal", "proctoring portal", "proctoring platform", "interview proctoring"],
     title: "LTTS Test Management & Live Interview Proctoring Portal",
     blurb: "Production proctored assessment + recruitment platform: live video interviewing, real-time transcription, AI Whisper Coach, and auto-generated hiring reports.",
     stack: ["Angular 19", "Node.js", "Express", "LiveKit", "Deepgram", "Groq", "MediaPipe", "MongoDB"],
@@ -247,6 +221,7 @@ export const projects: Project[] = [
   },
   {
     slug: "mcp-code-review-pipeline",
+    aliases: ["mcp code review", "code review pipeline", "mcp code reviewer", "mcp reviewer", "code reviewer"],
     title: "MCP AI Code-Review Pipeline",
     blurb: "AI code reviewer that checks pull requests against Jira, Confluence and Jama requirements over MCP, citing the exact clause each change violates.",
     stack: ["Python", "MCP", "Claude", "GitHub API", "GitLab API", "Jira", "Confluence", "Jama"],
@@ -300,6 +275,7 @@ export const projects: Project[] = [
   },
   {
     slug: "salon-booking-saas",
+    aliases: ["salon", "salon booking", "salon saas"],
     title: "Salon Booking SaaS (UAE)",
     blurb: "Bilingual (EN/AR) multi-tenant salon platform for UAE businesses: real-time scheduling, commissions, loyalty, WhatsApp reminders and VAT-compliant payments.",
     stack: ["React", "Node.js", "Express", "MongoDB", "Redis", "BullMQ", "Docker", "Kubernetes", "Terraform", "Stripe", "Twilio"],

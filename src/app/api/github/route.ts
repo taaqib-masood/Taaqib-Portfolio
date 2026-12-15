@@ -14,9 +14,8 @@ const DEGRADED_CACHE = "public, s-maxage=60, stale-while-revalidate=300";
 const FEED_TTL = 21600;
 const TRACKED_REPOS = new Set([
   "smart-hospital-agent",
-  "atlas-ai",
   "stock-market-forecasting-risk-analytics",
-  "predictive-maintenance-industrial-machinery",
+  "garageiq-landing-page",
   "salon-booking-saas",
   "taaqib-portfolio",
 ]);

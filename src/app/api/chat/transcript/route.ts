@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
   // A page-leave send plus a follow-up send per visit is normal; more than 6/hour from one IP is abuse.
   // 40/day in total keeps contact + transcript under the Resend daily quota.
-  if (!(await limitRoute("transcript", req, 6, 40)).allowed) {
+  if (!(await limitRoute("transcript", req, { perHour: 6, perVisitorDay: 10, perDay: 40 })).allowed) {
     return NextResponse.json({ error: "Too many transcripts. Please try again later." }, { status: 429 });
   }
 
