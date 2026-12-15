@@ -26,7 +26,7 @@ export interface GithubRepoInfo {
 export const githubRepos: GithubRepoInfo[] = [
   {
     name: "smart-hospital-agent",
-    title: "Reva AI: WhatsApp Receptionist",
+    title: "Reva AI: WhatsApp Clinic Receptionist",
     description: "AI WhatsApp receptionist and clinic management dashboard built with Next.js 16, Supabase (PostgreSQL with RLS), Meta Cloud API v19.0, and Razorpay.",
     language: "TypeScript",
     url: "https://github.com/taaqib-masood/smart-hospital-agent",
@@ -40,7 +40,7 @@ export const githubRepos: GithubRepoInfo[] = [
   },
   {
     name: "stock-market-forecasting-risk-analytics",
-    title: "Boro: Trading, Risk & Compliance Platform",
+    title: "Boro: Stock Forecasting & Risk Analytics",
     description: "Systematic quant trading pipeline forecasting price movements (ARIMA + LightGBM ensemble, 52 features) with walk-forward validation and 10+ strict risk rules.",
     language: "Python",
     url: "https://github.com/taaqib-masood/stock-market-forecasting-risk-analytics",
@@ -54,7 +54,7 @@ export const githubRepos: GithubRepoInfo[] = [
   },
   {
     name: "salon-booking-saas",
-    title: "Salon Booking SaaS (UAE)",
+    title: "La Maison: Multi-Tenant Salon SaaS",
     description: "Production-grade multi-tenant salon management platform tailored for UAE businesses with bilingual EN/AR interface and RTL layout.",
     language: "TypeScript / Node.js",
     url: "https://github.com/taaqib-masood/salon-booking-saas",
@@ -118,8 +118,8 @@ export const projects: Project[] = [
   },
   {
     slug: "agentic-engine",
-    aliases: ["agentic engine", "comment agent", "facebook agent", "instagram agent", "comment router"],
-    title: "Agentic Engine: Social Comment Router",
+    aliases: ["agentic engine", "comment agent", "facebook agent", "instagram agent", "comment router", "social comment router"],
+    title: "Agentic Engine: Facebook & Instagram Comment Agent",
     blurb: "Production agent that answers Facebook and Instagram comments, rebuilt around a classify-first router so each comment runs exactly one specialist workflow.",
     stack: ["Python", "LangGraph", "CrewAI", "Intent routing", "MongoDB", "AWS Secrets Manager", "Langfuse"],
     metrics: [
@@ -128,7 +128,7 @@ export const projects: Project[] = [
       "1,600+ line refactor approved for production",
     ],
     highlights: [
-      "Replaced run-every-task CrewAI execution with a classify-first LangGraph router; a Jev classifier picks one category",
+      "Replaced run-every-task CrewAI execution with a classify-first LangGraph router; a classifier picks one category",
       "Feature-flagged emergency path: regex gate on a configured tracking list, single LLM call, bypasses the multi-agent pipeline",
       "Prompts, tool descriptions, models and knowledge sources moved to database config; secrets in AWS Secrets Manager",
       "Debugged with Langfuse traces, a local MongoDB clone and prod vs dev prompt comparison to catch configuration drift",
@@ -140,9 +140,9 @@ export const projects: Project[] = [
   },
   {
     slug: "garageiq",
-    aliases: ["garage-iq", "garage iq", "garages", "garage marketplace"],
-    title: "GarageIQ: UAE Garage Intelligence",
-    blurb: "The trust layer for UAE car repair: turns 900,000+ scattered Google reviews into AI-scored garage profiles (trust, specialisation, price signals) behind natural-language search.",
+    aliases: ["garage-iq", "garage iq", "garages", "garage marketplace", "garage intelligence"],
+    title: "GarageIQ: AI Garage Discovery, UAE",
+    blurb: "Helps UAE drivers pick a garage: turns 900,000+ Google reviews into AI-scored profiles (trust, specialisation, price) behind natural-language search.",
     stack: ["Next.js", "NestJS", "PostgreSQL", "PostGIS", "Gemini", "Groq", "Python", "Celery", "Redis"],
     metrics: [
       "900,000+ reviews turned into AI-scored trust profiles",
@@ -164,10 +164,10 @@ export const projects: Project[] = [
     slug: "ltts-proctoring-portal",
     aliases: ["ltts", "ltts portal", "proctoring portal", "proctoring platform", "interview proctoring"],
     title: "LTTS Test Management & Live Interview Proctoring Portal",
-    blurb: "Production proctored assessment + recruitment platform: live video interviewing, real-time transcription, AI Whisper Coach, and auto-generated hiring reports.",
+    blurb: "Proctored assessment and recruitment platform used by LTTS recruiters: live video interviews, real-time transcription, AI follow-up suggestions and auto-generated hiring reports.",
     stack: ["Angular 19", "Node.js", "Express", "LiveKit", "Deepgram", "Groq", "MediaPipe", "MongoDB"],
     metrics: [
-      "~95% manual screening eliminated",
+      "~95% less manual screening (estimate)",
       "90% gaze-tracking accuracy",
       "95% multi-face detection at <50ms",
     ],
@@ -207,7 +207,7 @@ export const projects: Project[] = [
     metrics: [
       "Fewer hallucinations at comparable speed and cost (early tests)",
       "STT benchmark: 117 Indian-English speakers, 18 states",
-      "4 execution tiers + Jev fallback for ambiguous requests",
+      "4 execution tiers + a classifier fallback for ambiguous requests",
     ],
     highlights: [
       "Lightweight Python router picks read-only tools, read/write tools, RAG or full reasoning; models configurable per tier",
@@ -226,7 +226,7 @@ export const projects: Project[] = [
     blurb: "AI code reviewer that checks pull requests against Jira, Confluence and Jama requirements over MCP, citing the exact clause each change violates.",
     stack: ["Python", "MCP", "Claude", "GitHub API", "GitLab API", "Jira", "Confluence", "Jama"],
     metrics: [
-      "Caught 5 critical security issues pre-merge (RCE via eval(), 4 SQL injection vectors, MD5 hashing)",
+      "Caught 6 critical security issues pre-merge (RCE via eval(), 4 SQL injection vectors, MD5 hashing)",
       "6 acceptance-criteria failures flagged",
       "Review posted as GitHub PR comment in <10 seconds",
     ],
@@ -237,8 +237,8 @@ export const projects: Project[] = [
   },
   {
     slug: "stock-forecasting-risk",
-    aliases: ["boro", "stock", "stocks", "trading", "stock-market-forecasting-risk-analytics"],
-    title: "Boro: Trading, Risk & Compliance Platform",
+    aliases: ["boro", "stock", "stocks", "trading", "stock-market-forecasting-risk-analytics", "trading risk compliance"],
+    title: "Boro: Stock Forecasting & Risk Analytics",
     blurb: "Rules-driven trading pipeline: an ARIMA + LightGBM forecast gated by 10+ walk-forward-validated risk rules, refreshed nightly with FinBERT sentiment and SHAP-explained Telegram signals.",
     stack: ["Python", "ARIMA", "LightGBM", "FinBERT", "SHAP", "MLflow", "GitHub Actions", "Telegram Bot API"],
     metrics: [
@@ -254,8 +254,8 @@ export const projects: Project[] = [
   {
     slug: "smart-hospital-agent",
     aliases: ["reva-ai", "reva", "smart-hospital-agent", "whatsapp-receptionist", "reva-whatsapp", "hospital-agent"],
-    title: "Reva AI: WhatsApp Receptionist",
-    blurb: "WhatsApp receptionist for clinics: books appointments, sends reminders and collects deposits 24/7, with one deployment safely shared by many clinics.",
+    title: "Reva AI: WhatsApp Clinic Receptionist",
+    blurb: "WhatsApp receptionist for clinics: books appointments, sends reminders and collects deposits 24/7, with one deployment shared by many clinics, each isolated by Row Level Security.",
     stack: ["Next.js", "TypeScript", "Supabase", "WhatsApp Cloud API", "Razorpay", "Vercel"],
     metrics: [
       "Automated state-machine booking via WhatsApp",
@@ -275,10 +275,10 @@ export const projects: Project[] = [
   },
   {
     slug: "salon-booking-saas",
-    aliases: ["salon", "salon booking", "salon saas"],
-    title: "Salon Booking SaaS (UAE)",
+    aliases: ["salon", "salon booking", "salon saas", "salon booking saas"],
+    title: "La Maison: Multi-Tenant Salon SaaS",
     blurb: "Bilingual (EN/AR) multi-tenant salon platform for UAE businesses: real-time scheduling, commissions, loyalty, WhatsApp reminders and VAT-compliant payments.",
-    stack: ["React", "Node.js", "Express", "MongoDB", "Redis", "BullMQ", "Docker", "Kubernetes", "Terraform", "Stripe", "Twilio"],
+    stack: ["React", "Node.js", "Express", "PostgreSQL", "Redis", "BullMQ", "Docker", "Kubernetes", "Terraform", "Stripe", "Twilio"],
     metrics: [
       "UAE VAT-compliant payments via Stripe + Square POS",
       "Bilingual EN/AR with RTL",

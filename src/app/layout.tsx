@@ -39,10 +39,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Taaqib Masood | Forward Deployed AI Engineer",
-  description: "Forward Deployed Engineer making AI dependable for real businesses: WhatsApp and voice agents, LLM routing, MCP. Dubai, UAE.",
+  description: "Forward Deployed Engineer in Dubai building WhatsApp and voice AI agents in Python and TypeScript. Order agent: ~67% to ~96% in internal tests.",
   openGraph: {
     title: "Taaqib Masood | Forward Deployed AI Engineer",
-    description: "Forward Deployed Engineer making AI dependable for real businesses: WhatsApp and voice agents, LLM routing, MCP.",
+    description: "Forward Deployed Engineer in Dubai building WhatsApp and voice AI agents in Python and TypeScript. Order agent: ~67% to ~96% in internal tests.",
     url: siteUrl,
     siteName: "Taaqib Masood",
     locale: "en_US",
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Taaqib Masood | Forward Deployed AI Engineer",
-    description: "Forward Deployed Engineer making AI dependable for real businesses: WhatsApp and voice agents, LLM routing, MCP.",
+    description: "Forward Deployed Engineer in Dubai building WhatsApp and voice AI agents in Python and TypeScript. Order agent: ~67% to ~96% in internal tests.",
     images: ["/og-image.jpg"],
   },
 };
