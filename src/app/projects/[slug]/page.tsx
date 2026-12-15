@@ -5,6 +5,7 @@ import { ArrowUpRight, ArrowLeft } from "lucide-react";
 import { projects } from "@/data/projects";
 import { caseStudies } from "@/data/case-studies";
 import { AudienceToggle } from "@/components/AudienceToggle";
+import { ForAudience, TechDetails } from "@/components/AudienceView";
 import { contact } from "@/data/resume";
 import { cookies } from "next/headers";
 import { ar } from "@/data/ar";
@@ -67,7 +68,11 @@ export default async function CaseStudyPage({ params }: Params) {
               {tr("Case study")} · {project.categories.map(tr).join(" · ")}{year ? ` · ${year}` : ""}
             </p>
             <h1 className="text-[40px] md:text-[80px] font-black uppercase leading-[0.92] tracking-[-0.04em]">{tr(project.title)}</h1>
-            <p className="mt-8 text-[18px] md:text-[22px] leading-[1.45] max-w-[46ch]">{tr(study.plain)}</p>
+            {/* The reading mode picks the one-line summary: the engineering blurb or the plain-English version. */}
+            <ForAudience
+              tech={<p className="mt-8 text-[18px] md:text-[22px] leading-[1.45] max-w-[46ch]">{tr(project.blurb)}</p>}
+              plain={<p className="mt-8 text-[18px] md:text-[22px] leading-[1.45] max-w-[46ch]">{tr(study.plain)}</p>}
+            />
           </div>
           <div className="lg:col-span-4 flex flex-col">
             <div className="p-6 md:p-8 border-b border-border">
@@ -117,7 +122,8 @@ export default async function CaseStudyPage({ params }: Params) {
           ))}
         </section>
 
-          {/* Architecture and decisions: always shown, in both reading modes */}
+        {/* Architecture, decisions and stack: open in Technical mode, folded (one click away) in Plain English */}
+        <TechDetails>
           <section aria-labelledby="arch" className="border-b border-border p-6 md:p-8">
             <h2 id="arch" className="font-mono text-[11px] uppercase tracking-[0.16em] text-on-surface-variant mb-6">{tr("Architecture · how data flows")}</h2>
             <ol className="flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0">
@@ -147,7 +153,7 @@ export default async function CaseStudyPage({ params }: Params) {
               <ol className="space-y-5">
                 {study.decisions.map((d, i) => (
                   <li key={i} className="grid grid-cols-[40px_1fr] gap-2 text-[16px] leading-[1.6]">
-                    <span className="font-mono text-[12px] text-primary pt-1">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[12px] text-primary-on-dark pt-1">{String(i + 1).padStart(2, "0")}</span>
                     <span>{tr(d)}</span>
                   </li>
                 ))}
@@ -162,6 +168,7 @@ export default async function CaseStudyPage({ params }: Params) {
               </ul>
             </div>
           </section>
+        </TechDetails>
 
         {/* Next steps for the reader */}
         <footer className="grid grid-cols-1 md:grid-cols-2">

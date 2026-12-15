@@ -19,7 +19,7 @@ export function AgentTrace({ timing, tools, isLoading }: { timing: Timing; tools
   const spans = useRef<{ start: number; map: Map<string, { from: number; to: number | null }> }>({ start: 0, map: new Map() });
   if (spans.current.start !== timing.start) spans.current = { start: timing.start, map: new Map() };
 
-  const header = "flex justify-between gap-3 text-surface/50 mb-2";
+  const header = "flex justify-between gap-3 text-surface/60 mb-2";
   const grid = "grid grid-cols-[minmax(0,170px)_1fr_52px] items-center gap-3";
 
   if (!timing.start) {
@@ -29,13 +29,13 @@ export function AgentTrace({ timing, tools, isLoading }: { timing: Timing; tools
         <ul className="space-y-1.5">
           {IDLE_ROWS.map((label) => (
             <li key={label} className={grid}>
-              <span dir="ltr" className="truncate text-start text-surface/40">{label}</span>
+              <span dir="ltr" className="truncate text-start text-surface/60">{label}</span>
               <span className="h-2.5 border-x border-surface/15" />
               <span className="text-end text-surface/30">--</span>
             </li>
           ))}
         </ul>
-        <p className="mt-2 normal-case tracking-normal text-surface/50">{t("Ask something to watch the trace.")}</p>
+        <p className="mt-2 normal-case tracking-normal text-surface/60">{t("Ask something to watch the trace.")}</p>
       </div>
     );
   }

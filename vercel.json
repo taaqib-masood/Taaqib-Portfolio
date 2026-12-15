@@ -1,3 +1,7 @@
 {
-  "crons": [{ "path": "/api/cron/questions", "schedule": "0 5 1 * *" }]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [{ "path": "/api/cron/questions", "schedule": "0 5 1 * *" }],
+  "git": {
+    "deploymentEnabled": { "**": false, "prod": true, "dev": true }
+  }
 }

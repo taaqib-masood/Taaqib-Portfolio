@@ -74,13 +74,23 @@ export async function rateLimit(key: string, max: number, windowMs: number): Pro
   return { allowed: count <= max, remaining: Math.max(0, max - count), resetAt };
 }
 
-// Per-visitor hourly limit, then a daily budget for the whole route, so many addresses
-// together still can't exceed a known Groq/Resend spend.
-export async function limitRoute(route: string, req: Request, perHour: number, perDay: number): Promise<Result> {
-  const visitor = await rateLimit(`${route}:${getClientIp(req)}`, perHour, HOUR);
-  if (!visitor.allowed) return visitor;
+/** Per-visitor hourly flood limit: every request counts. */
+export const limitHourly = (route: string, req: Request, perHour: number) => rateLimit(`${route}:${getClientIp(req)}`, perHour, HOUR);
+
+/** The daily budgets, for requests that spend (a model call, an email): per visitor, so one visitor can't use up
+ *  the day, then for the whole route, so many visitors together can't exceed a known Groq/Resend spend.
+ *  `daily` marks a refusal that lasts until tomorrow. Per-visitor keys may be evicted from memory; route ones never. */
+export async function limitDaily(route: string, req: Request, perVisitorDay: number, perDay: number): Promise<Result & { daily?: boolean }> {
+  const visitor = await rateLimit(`day:${route}:${getClientIp(req)}`, perVisitorDay, DAY);
+  if (!visitor.allowed) return { ...visitor, daily: true };
   const global = await rateLimit(`daily:${route}`, perDay, DAY);
-  return global.allowed ? visitor : global;
+  return global.allowed ? visitor : { ...global, daily: true };
+}
+
+/** Hourly, then daily, for routes where every request spends. */
+export async function limitRoute(route: string, req: Request, limits: { perHour: number; perVisitorDay: number; perDay: number }) {
+  const hourly = await limitHourly(route, req, limits.perHour);
+  return hourly.allowed ? limitDaily(route, req, limits.perVisitorDay, limits.perDay) : hourly;
 }
 
 // IPv6 clients get a whole /64 each (one subscriber line), so rotating addresses inside it doesn't reset the count.

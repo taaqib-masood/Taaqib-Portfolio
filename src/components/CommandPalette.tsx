@@ -83,7 +83,7 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
 
               <Command.Group heading="AI Tools" className="text-[10px] uppercase font-bold tracking-widest text-outline px-2 py-3">
                 <Item onSelect={() => runCommand(() => scrollTo("agent"))} icon={<Sparkles />} label="Ask the Agent" />
-                <Item onSelect={() => runCommand(() => router.push("/playground"))} icon={<Terminal />} label="OpenRouter Playground" />
+                <Item onSelect={() => runCommand(() => router.push("/playground"))} icon={<Terminal />} label="LLM Playground" />
               </Command.Group>
 
               <Command.Separator className="my-2 h-px bg-border" />

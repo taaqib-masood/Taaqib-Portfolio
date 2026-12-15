@@ -162,6 +162,7 @@ export const projects: Project[] = [
   },
   {
     slug: "ltts-proctoring-portal",
+    aliases: ["ltts", "ltts portal", "proctoring portal", "proctoring platform", "interview proctoring"],
     title: "LTTS Test Management & Live Interview Proctoring Portal",
     blurb: "Production proctored assessment + recruitment platform: live video interviewing, real-time transcription, AI Whisper Coach, and auto-generated hiring reports.",
     stack: ["Angular 19", "Node.js", "Express", "LiveKit", "Deepgram", "Groq", "MediaPipe", "MongoDB"],
@@ -220,6 +221,7 @@ export const projects: Project[] = [
   },
   {
     slug: "mcp-code-review-pipeline",
+    aliases: ["mcp code review", "code review pipeline", "mcp code reviewer", "mcp reviewer", "code reviewer"],
     title: "MCP AI Code-Review Pipeline",
     blurb: "AI code reviewer that checks pull requests against Jira, Confluence and Jama requirements over MCP, citing the exact clause each change violates.",
     stack: ["Python", "MCP", "Claude", "GitHub API", "GitLab API", "Jira", "Confluence", "Jama"],
@@ -273,6 +275,7 @@ export const projects: Project[] = [
   },
   {
     slug: "salon-booking-saas",
+    aliases: ["salon", "salon booking", "salon saas"],
     title: "Salon Booking SaaS (UAE)",
     blurb: "Bilingual (EN/AR) multi-tenant salon platform for UAE businesses: real-time scheduling, commissions, loyalty, WhatsApp reminders and VAT-compliant payments.",
     stack: ["React", "Node.js", "Express", "MongoDB", "Redis", "BullMQ", "Docker", "Kubernetes", "Terraform", "Stripe", "Twilio"],

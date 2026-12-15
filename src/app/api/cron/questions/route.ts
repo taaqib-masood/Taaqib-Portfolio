@@ -8,7 +8,7 @@ import { contact } from "@/data/resume";
 // "Authorization: Bearer $CRON_SECRET"; without a configured secret every request is refused.
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !sameSecret(req.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -27,4 +27,11 @@ export async function GET(req: Request) {
 
   await redis([trimSent(raw.length)]);
   return NextResponse.json({ sent: digest.count });
+}
+
+/** Constant-time compare, so response timing doesn't reveal how much of a guessed secret was right. */
+function sameSecret(a: string, b: string) {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) | 0) ^ (b.charCodeAt(i) | 0);
+  return diff === 0;
 }

@@ -26,6 +26,7 @@ async function logPath(file, method) {
 }
 const cases = [
   ["scripts/check-chat-e2e.mjs", "writeFile", "portfolio-chat-e2e-"],
+  ["scripts/qa-agent.mjs", "writeFile", "portfolio-qa-agent-"],
   ["scripts/repro-185.mjs", "appendFileSync", "portfolio-repro-"],
 ];
 for (const [file, method, folderPrefix] of cases) {

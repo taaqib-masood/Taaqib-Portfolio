@@ -186,8 +186,8 @@ EN/AR salon platform with real-time scheduling, commissions, loyalty, WhatsApp r
 | 5 | **3D** | three.js point-cloud globe lit by the real sun, with a modelled Burj Khalifa, the Palm and the Dubai skyline, plus a project "embedding space"; WebGL-gated |
 | 6 | **Bilingual** | Full Arabic version with RTL layout; a check fails if any string lacks a translation |
 | 7 | **Two audiences** | Technical and Plain-English modes for every project |
-| 8 | **Agent terminal** | Groq-powered proxy that answers as me, with a live trace of every tool call |
-| 9 | **Guardrails** | Redis-shared rate limits, daily AI and email budgets, server-controlled prompts, CSRF checks |
+| 8 | **Agent terminal** | Groq-powered proxy that answers as me. A deterministic router answers what needs no model (contact, visa, role, repos, demos, the client-name and offer refusals) and caches repeat questions; a live trace shows what answered |
+| 9 | **Guardrails** | Redis-shared rate limits, per-visitor and site-wide daily AI and email budgets, server-controlled prompts, CSRF checks |
 
 ---
 
@@ -211,12 +211,43 @@ UPSTASH_REDIS_REST_TOKEN=...
 CRON_SECRET=...         # optional: monthly email digest of what visitors ask the agent
 ```
 
-Content checks (no framework, plain Node):
+### Quality checks
 
-```bash
-node scripts/check-content.mjs   # Arabic coverage, case studies, no em dashes, no client names
-node scripts/check-tools.mjs     # agent project lookup
-```
+One local command runs everything. The first time on a new machine, run `npx playwright install chromium`.
+
+| Command | What it runs | Time |
+|---|---|---|
+| `npm run qa:fast` | lint, types and the offline checks in `scripts/` | ~20 s |
+| `npm run qa` | the same, plus a production build, bundle budgets and 62 browser tests | ~3 min |
+| `npm run qa:headed` | the browser tests in a visible browser, one at a time, recording a video of each into `test-results/` | ~5 min |
+| `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~17 min |
+| `npm run qa:agent -- --attacks` | 20 attacks on the agent: prompt injection, extracting the prompt or the client name, a forged earlier turn, commitments, off-topic and messy input | ~21 min |
+| `npm run qa:agent -- --openrouter` | either of the above through OpenRouter's free models alone (needs `OPENROUTER_API_KEY`); stops first if a tested model was withdrawn. Add `OPENROUTER_MODEL=<id>` to try one candidate | ~5 min |
+| `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
+
+- **Offline checks:** Arabic coverage, case studies, no em dashes or client names, the public repos agreeing across the GitHub section, `/api/github` and the agent's prompt, the agent's router (scores equal to RapidFuzz's, rules in both languages, known questions), its cache and daily caps, rate limits, the globe's data and shaders, and security headers.
+- **Browser tests** (Playwright against the production build, with every API mocked):
+  - the agent: streaming, tool states, errors and model-written tables
+  - navigation and ⌘K
+  - visitor journeys (recruiter, hiring manager, business owner, Arabic phone, keyboard only) with no console or CSP errors
+  - attacks: hostile model answers, cross-site and forged-header writes, XSS probes, path traversal, open redirects, oversized and injected bodies, and no keys or source maps in the shipped code
+  - Arabic and Plain English
+  - the contact form and the GitHub section
+  - layout from 390 to 1920 px: no overflow, and nothing fixed covering a control
+  - screenshots of key sections in both languages
+  - WCAG 2.1 AA (axe), keyboard focus and reduced motion
+  - LCP and CLS on a throttled phone
+- **Agent evals** grade every answer. Each must:
+  - state the expected facts
+  - never name a client
+  - link only public repos
+  - quote only metrics found in the CV and case studies
+  - avoid raw HTML and tables wider than 3 columns
+  - keep recruiter answers under 120 words and STAR answers in four parts
+
+The agent runs are paced at one question a minute for Groq's free tier (8K tokens a minute) and stop at the first rate limit.
+
+Screenshot baselines are stored per platform. On a Mac, run `npm run qa:visual:update` once to create its own next to the Linux ones. A failing test leaves a trace and screenshots in `test-results/`; open them with `npx playwright show-report`.
 
 ---
 

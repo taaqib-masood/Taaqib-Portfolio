@@ -7,7 +7,9 @@ const MAX_QUESTIONS = 2_000;
 const KEEP_SECONDS = 70 * 24 * 60 * 60; // a missed monthly run still leaves time to recover
 const MAX_CHARS = 300;
 
-export type LoggedQuestion = { at: string; q: string; mode?: string; locale?: string };
+// via: what answered it. Model-answered paraphrases of known questions are the evidence an embedding cache would need.
+export type Via = "rule" | "cache" | "model";
+export type LoggedQuestion = { at: string; q: string; mode?: string; locale?: string; via?: Via };
 
 export function redact(text: string): string {
   return text
@@ -19,10 +21,10 @@ export function redact(text: string): string {
 }
 
 /** Newest first, capped and expiring. A no-op when Redis isn't configured. */
-export async function logQuestion(text: string, mode?: string, locale?: string): Promise<void> {
+export async function logQuestion(text: string, mode?: string, locale?: string, via?: Via): Promise<void> {
   const q = redact(text);
   if (!q) return;
-  const entry: LoggedQuestion = { at: new Date().toISOString(), q, ...(mode ? { mode } : {}), ...(locale ? { locale } : {}) };
+  const entry: LoggedQuestion = { at: new Date().toISOString(), q, ...(mode ? { mode } : {}), ...(locale ? { locale } : {}), ...(via ? { via } : {}) };
   await redis([
     ["LPUSH", QUESTIONS_KEY, JSON.stringify(entry)],
     ["LTRIM", QUESTIONS_KEY, 0, MAX_QUESTIONS - 1],
@@ -45,9 +47,13 @@ export function formatDigest(raw: string[]): { count: number; text: string } {
       }
     })
     .reverse();
-  const lines = entries.map((e) => `${e.at.slice(0, 10)} · ${e.mode ?? "general"}${e.locale === "ar" ? " · Arabic" : ""}\n  ${e.q}`);
+  const lines = entries.map((e) => `${e.at.slice(0, 10)} · ${e.mode ?? "general"}${e.locale === "ar" ? " · Arabic" : ""}${e.via ? ` · ${e.via}` : ""}\n  ${e.q}`);
+  const by = (via: Via) => entries.filter((e) => e.via === via).length;
+  const answered = entries.some((e) => e.via)
+    ? `Answered by: rules ${by("rule")} · cache ${by("cache")} · model ${by("model")}\n\n`
+    : "";
   return {
     count: entries.length,
-    text: `${entries.length} question${entries.length === 1 ? "" : "s"} visitors asked your portfolio agent since the last digest:\n\n${lines.join("\n\n")}\n`,
+    text: `${entries.length} question${entries.length === 1 ? "" : "s"} visitors asked your portfolio agent since the last digest:\n\n${answered}${lines.join("\n\n")}\n`,
   };
 }

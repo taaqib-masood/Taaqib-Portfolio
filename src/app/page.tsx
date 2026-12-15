@@ -18,6 +18,7 @@ import { projects } from "@/data/projects";
 import { ScrollHairline } from "@/components/ScrollHairline";
 import type { AgentMetrics } from "@/lib/agent-telemetry";
 import { useT } from "@/components/LocaleProvider";
+import { useAudience } from "@/lib/audience";
 
 // Below-the-fold sections ship in their own chunks so the hero's JS parses first.
 // Client-only on purpose: server-rendered next/dynamic chunks are emitted as <script> tags
@@ -59,6 +60,7 @@ function Near({ id, minH, force, children }: { id: string; minH: string; force?:
 
 export default function Home() {
   const t = useT();
+  const audience = useAudience();
   const [agentPrefill, setAgentPrefill] = useState<string | null>(null);
   const [activeSkill, setActiveSkill] = useState<string | null>(null);
   const [agentMetrics, setAgentMetrics] = useState<AgentMetrics | null>(null);
@@ -69,15 +71,12 @@ export default function Home() {
     agentSection?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
+  // A reload or back/forward starts at the top, not at a restored position. A fresh visit already starts there,
+  // so resetting it too would only undo a visitor's own scroll made while a slow phone was still loading.
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      if ("scrollRestoration" in window.history) {
-        window.history.scrollRestoration = "manual";
-      }
-      if (!window.location.hash) {
-        window.scrollTo(0, 0);
-      }
-    }
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (!window.location.hash && nav?.type !== "navigate") window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
@@ -124,7 +123,12 @@ export default function Home() {
       <footer className="border-t border-border bg-surface py-8 text-[12px] text-outline font-semibold uppercase tracking-widest mt-24">
         <div className="max-w-[1440px] mx-auto px-6 md:px-16 flex flex-col md:flex-row justify-between items-center gap-4">
           <p>© 2026 Taaqib Masood</p>
-          <p className="hidden md:block border border-border px-4 py-2">{t("Model isn\u2019t the demo, it\u2019s the infrastructure.")}</p>
+          {/* The hero's DEFINITION line, so it follows the reading mode like the hero does. */}
+          <p className="hidden md:block border border-border px-4 py-2 max-w-[60ch] text-center">
+            {audience === "plain"
+              ? t("I build software where AI does real work: taking orders, answering customers, booking patients.")
+              : t("Model isn\u2019t the demo, it\u2019s the infrastructure.")}
+          </p>
           <p>{t("Built with Next.js, three.js & Framer Motion")}</p>
         </div>
       </footer>
