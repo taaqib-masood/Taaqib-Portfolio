@@ -91,9 +91,9 @@ Turns WhatsApp orders (text and voice, English and Arabic) into draft purchase o
 </details>
 
 <details>
-<summary><strong>Agentic Engine</strong>: classify-first social comment router · Buckle Consult</summary>
+<summary><strong>Agentic Engine</strong>: classify-first Facebook & Instagram comment agent · Buckle Consult</summary>
 
-Facebook and Instagram comment agent rebuilt so each comment runs exactly one specialist workflow (LangGraph + Jev classifier), with a regex fast path for known exceptions and database-backed prompts, models and tools.
+Facebook and Instagram comment agent rebuilt so each comment runs exactly one specialist workflow (LangGraph + a classifier), with a regex fast path for known exceptions and database-backed prompts, models and tools.
 
 [Case study →](https://taaqib-portfolio.vercel.app/projects/agentic-engine)
 
@@ -109,7 +109,7 @@ LiveKit voice agent with a Python router that sends each request to read-only to
 </details>
 
 <details>
-<summary><strong>GarageIQ</strong>: UAE garage intelligence · Co-founder & tech lead</summary>
+<summary><strong>GarageIQ</strong>: AI garage discovery, UAE · Co-founder & tech lead</summary>
 
 900,000+ Google reviews turned into AI-scored garage profiles behind natural-language search. Dual-LLM pipeline (Gemini + Groq) with automatic fallback, PostGIS + pgvector in one Postgres. Live at [app.garageiq.ae](https://app.garageiq.ae/en).
 
@@ -138,14 +138,14 @@ Agents search a tool catalogue and execute code against it instead of loading ev
 <details>
 <summary><strong>MCP AI Code-Review Pipeline</strong>: reviews against requirements, not just code</summary>
 
-Checks pull requests against Jira, Confluence and Jama over MCP. In the live demo: 5 critical security issues and 6 acceptance-criteria failures caught pre-merge, posted in under 10 seconds.
+Checks pull requests against Jira, Confluence and Jama over MCP. In the live demo: 6 critical security issues and 6 acceptance-criteria failures caught pre-merge, posted in under 10 seconds.
 
 [Case study →](https://taaqib-portfolio.vercel.app/projects/mcp-code-review-pipeline)
 
 </details>
 
 <details>
-<summary><strong>Boro</strong>: rules-driven trading, risk & compliance</summary>
+<summary><strong>Boro</strong>: stock forecasting & risk analytics</summary>
 
 ARIMA + LightGBM forecast (52 features) gated by 10+ walk-forward-validated risk rules, refreshed nightly with FinBERT sentiment and SHAP-explained Telegram signals.
 
@@ -156,14 +156,14 @@ ARIMA + LightGBM forecast (52 features) gated by 10+ walk-forward-validated risk
 <details>
 <summary><strong>Reva AI</strong>: WhatsApp receptionist for clinics</summary>
 
-State-machine booking, reminders and deposits over WhatsApp, with one deployment safely shared by many clinics (per-clinic credentials, Row Level Security, regression-tested reminder delivery).
+State-machine booking, reminders and deposits over WhatsApp, with one deployment shared by many clinics (per-clinic credentials, Row Level Security isolation, regression-tested reminder delivery).
 
 [Case study →](https://taaqib-portfolio.vercel.app/projects/smart-hospital-agent) · [Repo →](https://github.com/taaqib-masood/smart-hospital-agent)
 
 </details>
 
 <details>
-<summary><strong>Salon Booking SaaS (UAE)</strong>: bilingual multi-tenant platform</summary>
+<summary><strong>La Maison</strong>: bilingual multi-tenant salon SaaS (UAE)</summary>
 
 EN/AR salon platform with real-time scheduling, commissions, loyalty, WhatsApp reminders and VAT-compliant Stripe/Square payments.
 

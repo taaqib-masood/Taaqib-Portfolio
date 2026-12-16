@@ -36,12 +36,12 @@ export const caseStudies: Record<string, CaseStudy> = {
   "agentic-engine": {
     plain: "Answers customers' comments on Facebook and Instagram. I fixed it so a question like \"where is my parcel?\" always reaches the tracking workflow, not the FAQ.",
     problem: "The CrewAI setup ran every task for every comment. About 2–5% of comments were intermittently mis-routed, for example parcel-tracking questions answered from the knowledge base, and every prompt or model change needed a full redeploy.",
-    built: "A classify-first LangGraph graph: a Jev classifier picks one category (tracking, knowledge, magic word and others) and only that specialist runs. A feature-flagged emergency path checks tracking references against a configured list with a regex and answers with one LLM call. Prompts, tool descriptions, models and knowledge sources moved into database config, with secrets in AWS Secrets Manager.",
+    built: "A classify-first LangGraph graph: a classifier picks one category (tracking, knowledge, magic word and others) and only that specialist runs. A feature-flagged emergency path checks tracking references against a configured list with a regex and answers with one LLM call. Prompts, tool descriptions, models and knowledge sources moved into database config, with secrets in AWS Secrets Manager.",
     result: "One comment now runs one workflow, which removes the orchestration flaw behind the mis-routes, and most prompt, model and tool changes are a config edit instead of a redeploy. Shipped as a 1,600+ line refactor with automated QA tests, approved for production through the existing CI/CD.",
     architecture: [
       { stage: "Comment", detail: "Facebook / Instagram webhook" },
       { stage: "Regex gate", detail: "flagged exceptions, one LLM call" },
-      { stage: "Jev classifier", detail: "one category per comment" },
+      { stage: "Classifier", detail: "one category per comment" },
       { stage: "LangGraph", detail: "runs only that specialist" },
       { stage: "Database config", detail: "prompts, models, tools" },
       { stage: "Reply", detail: "traced in Langfuse" },
@@ -56,7 +56,7 @@ export const caseStudies: Record<string, CaseStudy> = {
   "voice-router": {
     plain: "A voice assistant that answers \"what time is breakfast?\" straight away and saves the heavy thinking for requests that need it.",
     problem: "A typical voice agent pushes every utterance, from \"what time is breakfast?\" to \"compare these two packages\", through the same LLM. That spends latency and money on simple requests and gives the model more room to hallucinate.",
-    built: "A lightweight Python router in front of the LLM sends each request to read-only tools, read/write tools, RAG or full reasoning, with a Jev fallback for ambiguous cases and a configurable model per tier. For speech, I benchmarked STT by word error rate on 117 Indian-English speakers and backed it with manual call tests.",
+    built: "A lightweight Python router in front of the LLM sends each request to read-only tools, read/write tools, RAG or full reasoning, with a classifier fallback for ambiguous cases and a configurable model per tier. For speech, I benchmarked STT by word error rate on 117 Indian-English speakers and backed it with manual call tests.",
     result: "Early side-by-side tests against the existing agent (same prompts, tools and base LLM) showed fewer hallucinations and higher accuracy at comparable speed and cost. Next: a shared configuration API so both architectures run on identical settings for the head-to-head.",
     architecture: [
       { stage: "Caller", detail: "LiveKit session" },
@@ -67,7 +67,7 @@ export const caseStudies: Record<string, CaseStudy> = {
       { stage: "Langfuse", detail: "latency per stage" },
     ],
     decisions: [
-      "Deterministic routing first and Jev only for ambiguous requests; removing the fallback didn't hurt accuracy in one test, a sign the router already covers common intents.",
+      "Deterministic routing first and the classifier only for ambiguous requests; removing the fallback didn't hurt accuracy in one test, a sign the router already covers common intents.",
       "Models are configurable per tier, so a reasoning model is only paid for when a request needs one.",
       "Deepgram Nova 3 beat AssemblyAI and Flux on WER, but WER misses noise and turn-taking, so manual calls decide too.",
       "A fair comparison needs identical prompts, tools and models, which is why the config API comes before any speed claim.",
@@ -137,7 +137,7 @@ export const caseStudies: Record<string, CaseStudy> = {
     plain: "An AI reviewer that checks new code against the team's own tickets and design documents, not just for bugs, and posts its review in under 10 seconds.",
     problem: "Code-review tools only see the code. They can't tell whether it does what the ticket and the design spec asked for, so requirement gaps slip into production.",
     built: "Python connectors (MCP servers) give Claude access to GitHub/GitLab pull requests, Jira tickets, Confluence specs and Jama requirements, so every finding cites the exact clause it violates.",
-    result: "In the live demo it caught 5 critical security issues (RCE via eval(), 4 SQL-injection vectors, MD5 hashing) and 6 acceptance-criteria failures, posted as a PR comment in under 10 seconds.",
+    result: "In the live demo it caught 6 critical security issues (RCE via eval(), 4 SQL-injection vectors, MD5 hashing) and 6 acceptance-criteria failures, posted as a PR comment in under 10 seconds.",
     architecture: [
       { stage: "Pull request", detail: "GitHub or GitLab diff" },
       { stage: "MCP connectors", detail: "Jira · Confluence · Jama (Python)" },
@@ -177,7 +177,7 @@ export const caseStudies: Record<string, CaseStudy> = {
     architecture: [
       { stage: "React + Vite", detail: "EN/AR with RTL layout" },
       { stage: "Express API", detail: "tenant routing via X-Tenant-ID" },
-      { stage: "MongoDB + Supabase", detail: "data, auth, storage" },
+      { stage: "PostgreSQL + Supabase", detail: "data, auth, storage" },
       { stage: "Redis + BullMQ", detail: "reminder and report jobs" },
       { stage: "Integrations", detail: "Twilio · SendGrid · Stripe · Square" },
     ],

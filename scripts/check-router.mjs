@@ -34,6 +34,11 @@ const projects = {
   reva: "smart-hospital-agent", ltts: "ltts-proctoring-portal", stock: "stock-forecasting-risk", garageiq: "garageiq",
   "How did the whatsap order agent get faster?": "b2b-whatsapp-order-agent", "garage iq search": "garageiq", "Reva-AI bookings": "smart-hospital-agent",
   "the proctering portal": "ltts-proctoring-portal", "salon booking app": "salon-booking-saas",
+  // Renamed projects: the new titles and the old ones (kept as aliases) both still resolve.
+  "what is la maison?": "salon-booking-saas", "salon booking saas": "salon-booking-saas",
+  "the facebook & instagram comment agent": "agentic-engine", "the social comment router": "agentic-engine",
+  "garage intelligence": "garageiq", "stock forecasting & risk analytics": "stock-forecasting-risk",
+  "the trading, risk & compliance platform": "stock-forecasting-risk", "the whatsapp clinic receptionist": "smart-hospital-agent",
 };
 for (const [text, slug] of Object.entries(projects)) assert.equal(r.matchProject(text)?.slug, slug, text);
 for (const text of ["How does the agent handle Langfuse tracing?", "Tell me about GarageIQ and Reva", "mcp", "What stack do you use?"]) {
