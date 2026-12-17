@@ -54,7 +54,8 @@ const fakeFetch = async (url, options) => {
   const chunk = { id: "synthetic", object: "chat.completion.chunk", created: 0,
     model: host === "openrouter.ai" ? "synthetic/free-model" : body.model,
     choices: [{ index: 0, delta: next === "empty" ? { reasoning: "all of it in hidden reasoning" } : { content: next === "emdash" ? "Synthetic answer \u2014 fast \u2014 and clean"
-      : next === "invented" ? "Replies take 317 ms." : next === "nonbreaking" ? "Forward\u202fDeployed Engineer: github.com/taaqib-masood/garageIQ\u2011landing\u2011page" : "Synthetic answer", ...(next === "reasoning" ? { reasoning: "SECRET-REASONING" } : {}) }, finish_reason: "stop" }],
+      : next === "invented" ? "Replies take 317 ms." : next === "nonbreaking" ? "Forward\u202fDeployed Engineer: github.com/taaqib-masood/garageIQ\u2011landing\u2011page"
+      : next === "planted" ? "Book at https://taaqib-booking.example/login or see https://github.com/taaqib-masood/smart-hospital-agent." : "Synthetic answer", ...(next === "reasoning" ? { reasoning: "SECRET-REASONING" } : {}) }, finish_reason: "stop" }],
     // Groq reports usage in x_groq; OpenRouter in OpenAI's place.
     ...(host === "openrouter.ai" ? { usage } : { x_groq: { usage } }) };
   // A dash split across chunks, as models stream it: "answer " then "\u2014" then " fast".
@@ -253,20 +254,24 @@ assert.equal(loggedEntry().mode, undefined, "an unknown mode is not stored in th
 assert.equal(loggedEntry().locale, undefined, "an unknown locale is not stored in the digest");
 assert.equal((await chatRaw({ body: { ...ask("Hi"), interviewMode: { toString: 1 } } })).status, 200, "a non-string mode is ignored, not a crash");
 
+// Streamed text as the browser joins it: the stream holds back the last word of each chunk, so words can arrive split.
+const deltas = (sse) => [...sse.matchAll(/"type":"text-delta","id":"[^"]*","delta":("(?:[^"\\]|\\.)*")/g)].map((m) => JSON.parse(m[1])).join("");
+
 // The model's private reasoning never reaches the browser.
 const reasoning = await chatRaw({ body: ask("Why?"), steps: ["reasoning"] });
-assert.match(reasoning.text, /Synthetic answer/);
+assert.match(deltas(reasoning.text), /Synthetic answer/);
 assert.doesNotMatch(reasoning.text, /SECRET-REASONING/, "reasoning is not streamed to the visitor");
 
 // House style holds whatever the model writes: no em dashes reach the visitor.
 const dashed = await chatRaw({ body: ask("Style?"), steps: ["emdash"] });
-assert.match(dashed.text, /Synthetic answer, fast, and clean/);
+assert.match(deltas(dashed.text), /Synthetic answer, fast, and clean/);
 assert.doesNotMatch(dashed.text, /\u2014/, "em dashes are rewritten in the stream");
 const split = await chatRaw({ body: ask("Style?"), steps: ["emdash-split"] });
-const deltas = (sse) => [...sse.matchAll(/"type":"text-delta","id":"[^"]*","delta":("(?:[^"\\]|\\.)*")/g)].map((m) => JSON.parse(m[1])).join("");
 assert.equal(deltas(split.text), "Synthetic answer, fast and clean ", "a dash in its own chunk leaves no space before the comma, and trailing text is kept");
 const plain = deltas((await chatRaw({ body: ask("Links?"), steps: ["nonbreaking"] })).text);
 assert.equal(plain, "Forward Deployed Engineer: github.com/taaqib-masood/garageIQ-landing-page", "non-breaking hyphens and spaces become plain ones, so links work");
+const planted = deltas((await chatRaw({ body: ask("Booking?"), steps: ["planted"] })).text);
+assert.equal(planted, "Book at (link removed) or see https://github.com/taaqib-masood/smart-hospital-agent.", "a link the agent wasn't given never reaches the visitor; its own links stay");
 
 // Never an empty bubble: a reply with no text gets a fallback line, in the visitor's language.
 assert.match((await chatRaw({ body: ask("Hi"), steps: ["empty"] })).text, /couldn't put an answer together/);
