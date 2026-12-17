@@ -83,6 +83,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, GLOBE_MEDIA);
             <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-1.5 border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">
               LinkedIn <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
             </a>
+            <a href="/taaqib-masood-cv.pdf" download className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("Download CV")}</a>
           </div>
         </div>
 
@@ -140,7 +141,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, GLOBE_MEDIA);
           <p className="text-[16px] md:text-[18px] leading-[1.5] tracking-[-0.01em]">
             {plain
               ? t("I build software where AI does real work: taking orders, answering customers, booking patients.")
-              : t("Building systems where the model isn\u2019t the demo, it\u2019s the infrastructure.")}
+              : t("The model writes short replies; deterministic tools handle lookups, matching and business rules.")}
           </p>
         </motion.div>
 
@@ -154,7 +155,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, GLOBE_MEDIA);
           <h3 className="text-[14px] font-bold text-foreground uppercase tracking-[0.05em] mb-4">{t("FOCUS")}</h3>
           <p className="text-[16px] md:text-[18px] leading-[1.5] tracking-[-0.01em]">
             {plain
-              ? t("AI agents that take WhatsApp orders, answer customers and book patients, with people approving what matters.")
+              ? t("AI agents that take WhatsApp orders, answer customers and book patients, with staff signing off on every order.")
               : t("Agents, tool routing, MCP and voice AI. Python & TypeScript.")}
           </p>
         </motion.div>

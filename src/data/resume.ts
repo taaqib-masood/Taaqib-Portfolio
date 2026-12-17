@@ -1,5 +1,5 @@
 export const aboutParagraphs = [
-  "Forward Deployed Engineer who makes AI dependable for real businesses. I sit with the client, find where an LLM genuinely helps, then ship the agent, the tools and the guardrails around it.",
+  "Forward Deployed Engineer at Buckle Consult. I sit with the client, find the steps where an LLM helps, then ship the agent, its tools and the guardrails around it.",
   "AI where it helps; plain code and human sign-off where accuracy matters. That is how a WhatsApp order agent went from ~67% to ~96% correct in internal tests. Python and TypeScript, based in Dubai, open to AI Engineer and FDE roles."
 ];
 
@@ -25,7 +25,8 @@ export const experience = [
       "Order agent, accuracy: customers order on WhatsApp in informal English and Arabic, by text and voice. Fragment-based extraction asks for missing quantities instead of guessing, and RapidFuzz maps their wording to a 6,000-product catalogue: ~67% → ~96% pass rate in internal tests.",
       "Order agent, speed: the first build took ~1 minute to reply. I moved catalogue lookup, matching and business rules into deterministic MCP tools and kept the LLM to short replies: ~1.1 s median, 2.5 s P95 on follow-up turns in tests.",
       "Order agent, control: the first workflow could issue invoices too early. I made it purchase-order first: the agent never assumes stock, customer service validates and approves, and account managers can take over any chat.",
-      "Agentic Engine, routing: ~2–5% of Facebook/Instagram comments hit the wrong workflow (parcel questions answered from the knowledge base). I replaced run-every-task CrewAI with a classify-first LangGraph router (Jev classifier) that runs only the one relevant specialist.",
+      "Agent Factory, platform: I co-built a six-step pipeline that turns a written request into a deployable AI agent, added OpenRouter routing, per-attempt cost tracing ($0.96 average build) and one-click AWS deploys, and traced 20 of 31 failed builds to their causes.",
+      "Agentic Engine, routing: ~2–5% of Facebook/Instagram comments hit the wrong workflow (parcel questions answered from the knowledge base). I replaced run-every-task CrewAI with a classify-first LangGraph router that runs only the one relevant specialist.",
       "Agentic Engine, production: a feature-flagged regex fast path answers known tracking exceptions with one LLM call, and prompts, models and tools moved into database config with AWS Secrets Manager, so most changes skip a redeploy. 1,600+ line refactor, approved for production.",
       "Voice agent: instead of one expensive LLM for every utterance, my LiveKit agent's Python router sends each request to read-only tools, read/write tools, RAG or full reasoning. Early tests: fewer hallucinations at similar speed and cost. STT picked by a WER benchmark on 117 speakers."
     ]
@@ -39,7 +40,7 @@ export const experience = [
       "Built solo a proctored assessment and recruitment platform (Angular 19, Node.js, MongoDB) now used by LTTS recruiters: bulk CV upload, ATS scoring and candidate-to-JD matching cut manual screening by an estimated 95%.",
       "Replaced Zoom and manual notes with one browser tab: LiveKit interviews, Deepgram transcription, a 15-second AI coaching loop that suggests follow-up questions, and an auto-generated hiring report with red flags.",
       "Proctoring at 90% gaze and 95% multi-face accuracy under 50 ms (MediaPipe, face-api.js) after cutting false-positive-heavy detectors; an admin Copilot whose scoped tool registry stopped hallucinated tool calls.",
-      "Designed an MCP code-review pipeline (GitHub, GitLab, Jira, Confluence, Jama → Claude) that caught 5 critical security issues and 6 acceptance-criteria failures pre-merge in under 10 seconds; wrote the Azure migration runbook the team adopted."
+      "Designed an MCP code-review pipeline (GitHub, GitLab, Jira, Confluence, Jama → Claude) that caught 6 critical security issues and 6 acceptance-criteria failures pre-merge in under 10 seconds; wrote the Azure migration runbook the team adopted."
     ]
   }
 ];

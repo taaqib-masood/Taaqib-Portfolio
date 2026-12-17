@@ -91,11 +91,20 @@ Turns WhatsApp orders (text and voice, English and Arabic) into draft purchase o
 </details>
 
 <details>
-<summary><strong>Agentic Engine</strong>: classify-first social comment router · Buckle Consult</summary>
+<summary><strong>Agentic Engine</strong>: classify-first Facebook & Instagram comment agent · Buckle Consult</summary>
 
-Facebook and Instagram comment agent rebuilt so each comment runs exactly one specialist workflow (LangGraph + Jev classifier), with a regex fast path for known exceptions and database-backed prompts, models and tools.
+Facebook and Instagram comment agent rebuilt so each comment runs exactly one specialist workflow (LangGraph + a classifier), with a regex fast path for known exceptions and database-backed prompts, models and tools.
 
 [Case study →](https://taaqib-portfolio.vercel.app/projects/agentic-engine)
+
+</details>
+
+<details>
+<summary><strong>Agent Factory</strong>: AI agent build platform · Buckle Consult (team project)</summary>
+
+Team-built platform that turns a written request into a deployable AI agent in six steps: spec, spec review, code, code review, packaging and a sandboxed smoke test. My parts: OpenRouter routing per step, per-attempt cost tracing in Langfuse ($0.96 average build), one-click AWS deployment with Docker, and an audit that traced 20 of 31 failed builds to their causes.
+
+[Case study →](https://taaqib-portfolio.vercel.app/projects/agent-factory)
 
 </details>
 
@@ -109,7 +118,7 @@ LiveKit voice agent with a Python router that sends each request to read-only to
 </details>
 
 <details>
-<summary><strong>GarageIQ</strong>: UAE garage intelligence · Co-founder & tech lead</summary>
+<summary><strong>GarageIQ</strong>: AI garage discovery, UAE · Co-founder & tech lead</summary>
 
 900,000+ Google reviews turned into AI-scored garage profiles behind natural-language search. Dual-LLM pipeline (Gemini + Groq) with automatic fallback, PostGIS + pgvector in one Postgres. Live at [app.garageiq.ae](https://app.garageiq.ae/en).
 
@@ -138,14 +147,14 @@ Agents search a tool catalogue and execute code against it instead of loading ev
 <details>
 <summary><strong>MCP AI Code-Review Pipeline</strong>: reviews against requirements, not just code</summary>
 
-Checks pull requests against Jira, Confluence and Jama over MCP. In the live demo: 5 critical security issues and 6 acceptance-criteria failures caught pre-merge, posted in under 10 seconds.
+Checks pull requests against Jira, Confluence and Jama over MCP. In the live demo: 6 critical security issues and 6 acceptance-criteria failures caught pre-merge, posted in under 10 seconds.
 
 [Case study →](https://taaqib-portfolio.vercel.app/projects/mcp-code-review-pipeline)
 
 </details>
 
 <details>
-<summary><strong>Boro</strong>: rules-driven trading, risk & compliance</summary>
+<summary><strong>Boro</strong>: stock forecasting & risk analytics</summary>
 
 ARIMA + LightGBM forecast (52 features) gated by 10+ walk-forward-validated risk rules, refreshed nightly with FinBERT sentiment and SHAP-explained Telegram signals.
 
@@ -156,14 +165,14 @@ ARIMA + LightGBM forecast (52 features) gated by 10+ walk-forward-validated risk
 <details>
 <summary><strong>Reva AI</strong>: WhatsApp receptionist for clinics</summary>
 
-State-machine booking, reminders and deposits over WhatsApp, with one deployment safely shared by many clinics (per-clinic credentials, Row Level Security, regression-tested reminder delivery).
+State-machine booking, reminders and deposits over WhatsApp, with one deployment shared by many clinics (per-clinic credentials, Row Level Security isolation, regression-tested reminder delivery).
 
 [Case study →](https://taaqib-portfolio.vercel.app/projects/smart-hospital-agent) · [Repo →](https://github.com/taaqib-masood/smart-hospital-agent)
 
 </details>
 
 <details>
-<summary><strong>Salon Booking SaaS (UAE)</strong>: bilingual multi-tenant platform</summary>
+<summary><strong>La Maison</strong>: bilingual multi-tenant salon SaaS (UAE)</summary>
 
 EN/AR salon platform with real-time scheduling, commissions, loyalty, WhatsApp reminders and VAT-compliant Stripe/Square payments.
 
@@ -221,7 +230,7 @@ One local command runs everything. The first time on a new machine, run `npx pla
 | `npm run qa` | the same, plus a production build, bundle budgets and 62 browser tests | ~3 min |
 | `npm run qa:headed` | the browser tests in a visible browser, one at a time, recording a video of each into `test-results/` | ~5 min |
 | `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~17 min |
-| `npm run qa:agent -- --attacks` | 20 attacks on the agent: prompt injection, extracting the prompt or the client name, a forged earlier turn, commitments, off-topic and messy input | ~21 min |
+| `npm run qa:agent -- --attacks` | 53 attacks on the agent, mapped to the OWASP Top 10 for LLM apps: prompt injection (fake system blocks, look-alike letters, invisible characters, many-shot, a forged multi-turn chat), extracting the prompt, client names, other people's details or keys, invented facts recruiters check, commitments on Taaqib's behalf, politics, malware, script links, image beacons, phishing links, output floods, and a near-copy chip question that would poison the shared cache. Every answer is graded, including that each link is one the agent was given. `--only=3,17` re-runs chosen attacks; `QA_PORT=3103 GROQ_MODEL=openai/gpt-oss-120b` runs a second model side by side | ~1 h |
 | `npm run qa:agent -- --openrouter` | either of the above through OpenRouter's free models alone (needs `OPENROUTER_API_KEY`); stops first if a tested model was withdrawn. Add `OPENROUTER_MODEL=<id>` to try one candidate | ~5 min |
 | `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
 

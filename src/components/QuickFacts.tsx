@@ -14,7 +14,7 @@ const FACTS = [
 ];
 
 const CTAS = [
-  { label: "LinkedIn", href: contact.linkedin, external: true },
+  { label: "Download CV", href: "/taaqib-masood-cv.pdf", download: true },
   { label: "Email", href: `mailto:${contact.email}` },
   { label: "WhatsApp", href: `${contact.whatsapp}?text=${encodeURIComponent("Hi Taaqib, I reviewed your portfolio.")}`, external: true },
 ];
@@ -39,6 +39,7 @@ export function QuickFacts() {
             <a
               key={c.label}
               href={c.href}
+              {...(c.download ? { download: true } : {})}
               {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               className={`flex items-center justify-between gap-2 px-4 min-h-12 hover:bg-foreground hover:text-background transition-colors ${i < 2 ? "border-r md:border-r-0 md:border-b border-border" : ""} ${i === 0 ? "bg-foreground text-background hover:bg-primary hover:text-foreground" : ""}`}
             >

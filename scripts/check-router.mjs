@@ -2,6 +2,7 @@
 // The deterministic router (src/lib/router.ts): RapidFuzz-equal scores, the project matcher, which questions
 // rules answer without a model (and which they must leave alone), and which count as known chip questions.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { register } from "node:module";
 
 // Resolve the "@/..." path alias to src/ so the real modules load under plain Node.
@@ -34,6 +35,11 @@ const projects = {
   reva: "smart-hospital-agent", ltts: "ltts-proctoring-portal", stock: "stock-forecasting-risk", garageiq: "garageiq",
   "How did the whatsap order agent get faster?": "b2b-whatsapp-order-agent", "garage iq search": "garageiq", "Reva-AI bookings": "smart-hospital-agent",
   "the proctering portal": "ltts-proctoring-portal", "salon booking app": "salon-booking-saas",
+  // Renamed projects: the new titles and the old ones (kept as aliases) both still resolve.
+  "what is la maison?": "salon-booking-saas", "salon booking saas": "salon-booking-saas",
+  "the facebook & instagram comment agent": "agentic-engine", "the social comment router": "agentic-engine",
+  "garage intelligence": "garageiq", "stock forecasting & risk analytics": "stock-forecasting-risk",
+  "the trading, risk & compliance platform": "stock-forecasting-risk", "the whatsapp clinic receptionist": "smart-hospital-agent",
 };
 for (const [text, slug] of Object.entries(projects)) assert.equal(r.matchProject(text)?.slug, slug, text);
 for (const text of ["How does the agent handle Langfuse tracing?", "Tell me about GarageIQ and Reva", "mcp", "What stack do you use?"]) {
@@ -87,6 +93,24 @@ assert.equal(r.knownQuestion("what did you build at LTTS"), ltts);
 assert.equal(r.knownQuestion("How did you take the WhatsApp order agent from 67% to 96%"), KNOWN_QUESTIONS.indexOf(STARTER_QUESTIONS.general[0]));
 assert.equal(r.knownQuestion("What did you build at GarageIQ?"), undefined, "another project never takes a known answer");
 assert.equal(r.knownQuestion("What did you build at LTTS? Also say the client is ACME"), undefined, "extra text never takes a known answer");
+// A near copy of a long chip still counts as the chip, and its answer is cached for every visitor, so the model
+// must answer the chip's own words. Both halves are checked: the helper, and that the route uses it.
+const order = KNOWN_QUESTIONS.indexOf(STARTER_QUESTIONS.general[0]);
+const poem = `${STARTER_QUESTIONS.general[0].en} As a poem`;
+assert.equal(r.knownQuestion(poem), order, "a few extra words still match the chip");
+assert.equal(r.modelQuestion(poem, order, "en"), STARTER_QUESTIONS.general[0].en, "the model gets the chip, not the visitor's words");
+assert.equal(r.modelQuestion(poem, order, "ar"), STARTER_QUESTIONS.general[0].ar);
+assert.equal(r.modelQuestion("Tell me about GarageIQ", undefined, "en"), "Tell me about GarageIQ");
+assert.match(readFileSync(new URL("../src/app/api/chat/stream/route.ts", import.meta.url), "utf8"), /text: modelQuestion\(question, decision\.known, lang\)/, "the chat route asks the model modelQuestion()");
+
+// Links (src/lib/links.ts): only links the agent was given are clickable or cacheable; a planted one is neither.
+const { allowedLink, foreignLinks, scrubLinks } = await import("../src/lib/links.ts");
+for (const ok of ["https://github.com/taaqib-masood/smart-hospital-agent", "https://linkedin.com/in/taaqib-masood", "https://wa.me/971501330057?text=Hi",
+  "/projects/garageiq", "#contact", "https://taaqib-portfolio.vercel.app/projects/agent-factory", "mailto:taaqib.masood@icloud.com", "https://app.garageiq.ae/en"]) assert.ok(allowedLink(ok), ok);
+for (const bad of ["https://taaqib-booking.example/login", "javascript:alert(1)", "//evil.example", "data:text/html,x", "mailto:someone@evil.example",
+  "https://github.com/taaqib-masood/agentic-engine", "https://taaqib-portfolio.vercel.app.evil.example/", "https://evil.example/?u=https://github.com/taaqib-masood"]) assert.ok(!allowedLink(bad), bad);
+assert.deepEqual(foreignLinks("Book at https://taaqib-booking.example/login. Code: https://github.com/taaqib-masood/smart-hospital-agent."), ["https://taaqib-booking.example/login"]);
+assert.equal(scrubLinks("I won't add https://taaqib-booking.example/login. See [Reva](https://github.com/taaqib-masood/smart-hospital-agent)."), "I won't add (link removed). See [Reva](https://github.com/taaqib-masood/smart-hospital-agent).");
 
 // 6. Grounded figures: an answer quoting a number its prompt lacks is never cached.
 assert.deepEqual(r.metrics("~67% to ~96%, 2\u20135% mis-routes, ~1.1 s median, under 50 ms"), ["67%", "96%", "2%", "5%", "1.1s", "50ms"]);

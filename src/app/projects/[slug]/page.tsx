@@ -101,6 +101,16 @@ export default async function CaseStudyPage({ params }: Params) {
           </div>
         </header>
 
+        {/* Metrics first, so a skimmer sees the outcome before the story */}
+        <section aria-label="Key numbers" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-b border-border">
+          {project.metrics.slice(0, 3).map((m, i) => (
+            <p key={i} className="p-6 md:p-8 border-b lg:border-b-0 sm:odd:border-r lg:border-r lg:last:border-r-0 border-border text-[15px] font-semibold leading-[1.45]">
+              <span className="block w-2 h-2 bg-primary mb-4" />
+              {tr(m)}
+            </p>
+          ))}
+        </section>
+
         {/* Problem → Built → Result: readable by anyone */}
         <section aria-label="Summary" className="grid grid-cols-1 md:grid-cols-3 border-b border-border">
           {([["01", "The problem", study.problem], ["02", "What I built", study.built], ["03", "The result", study.result]] as const).map(([n, h, body], i) => (
@@ -109,16 +119,6 @@ export default async function CaseStudyPage({ params }: Params) {
               <h2 className="text-[20px] md:text-[24px] font-bold uppercase tracking-[-0.02em] mb-4">{tr(h)}</h2>
               <p className="text-[16px] leading-[1.65] text-[#d4d6e0]">{tr(body)}</p>
             </div>
-          ))}
-        </section>
-
-        {/* Metrics */}
-        <section aria-label="Key numbers" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-b border-border">
-          {project.metrics.slice(0, 3).map((m, i) => (
-            <p key={i} className="p-6 md:p-8 border-b lg:border-b-0 sm:odd:border-r lg:border-r lg:last:border-r-0 border-border text-[15px] font-semibold leading-[1.45]">
-              <span className="block w-2 h-2 bg-primary mb-4" />
-              {tr(m)}
-            </p>
           ))}
         </section>
 
@@ -171,13 +171,16 @@ export default async function CaseStudyPage({ params }: Params) {
         </TechDetails>
 
         {/* Next steps for the reader */}
-        <footer className="grid grid-cols-1 md:grid-cols-2">
+        <footer className="grid grid-cols-1 md:grid-cols-3">
           <Link href="/#projects" className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-border text-[14px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">
             {tr("← All projects")}
           </Link>
-          <Link href="/#contact" className="p-6 md:p-8 text-[14px] font-bold uppercase tracking-widest bg-primary hover:bg-foreground hover:text-background transition-colors flex justify-between">
+          <Link href="/#contact" className="p-6 md:p-8 md:border-r border-b md:border-b-0 border-border text-[14px] font-bold uppercase tracking-widest bg-primary hover:bg-foreground hover:text-background transition-colors flex justify-between">
             {tr("Talk to Taaqib")} <ArrowUpRight className="h-5 w-5" />
           </Link>
+          <a href="/taaqib-masood-cv.pdf" download className="p-6 md:p-8 text-[14px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors flex items-center justify-between">
+            {tr("Download CV")} <ArrowUpRight className="h-5 w-5" />
+          </a>
         </footer>
       </article>
     </main>

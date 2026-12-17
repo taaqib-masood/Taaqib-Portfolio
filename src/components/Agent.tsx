@@ -17,6 +17,7 @@ import { useLocale, useT } from "@/components/LocaleProvider";
 import { contact } from "@/data/resume";
 import { projects } from "@/data/projects";
 import { toTranscriptMessages } from "@/lib/transcript";
+import { allowedLink } from "@/lib/links";
 import { STARTER_QUESTIONS, FOLLOW_UPS, type InterviewMode, type KnownQuestion } from "@/data/agent-questions";
 
 interface ModeOption {
@@ -84,7 +85,8 @@ const MARKDOWN: Components = {
   th: ({ node, children, ...props }) => (void node, <th {...props}>{withBreaks(children)}</th>),
   p: ({ node, children, ...props }) => (void node, <p {...props}>{withBreaks(children)}</p>),
   li: ({ node, children, ...props }) => (void node, <li {...props}>{withBreaks(children)}</li>),
-  a: ({ node, ...props }) => (void node, <a {...props} target="_blank" rel="noopener noreferrer" />),
+  // Only links the agent was given are clickable (src/lib/links.ts): a link a visitor planted stays plain text.
+  a: ({ node, href, ...props }) => (void node, href && allowedLink(href) ? <a href={href} {...props} target="_blank" rel="noopener noreferrer" /> : <span {...props} />),
   // No images from an answer: a model talked into it could point one anywhere. Its alt text stays.
   img: ({ alt }) => (alt ? <span>[{alt}]</span> : null),
 };
@@ -92,6 +94,7 @@ const MARKDOWN: Components = {
 // Heuristic to generate contextual follow-ups after an assistant message (both languages, src/data/agent-questions.ts)
 function getContextualFollowUps(text: string, currentMode: InterviewMode): KnownQuestion[] {
   const lower = text.toLowerCase();
+  if (/agent factory|six-step pipeline|per-attempt cost/.test(lower)) return FOLLOW_UPS.agentFactory;
   if (/order agent|purchase order|rapidfuzz|catalogue/.test(lower)) return FOLLOW_UPS.orderAgent;
   if (/classify-first|langgraph|crewai|mis-rout|instagram|facebook/.test(lower)) return FOLLOW_UPS.commentRouter;
   if (/voice agent|cartesia|word error|\bwer\b/.test(lower)) return FOLLOW_UPS.voice;
