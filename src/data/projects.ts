@@ -139,6 +139,27 @@ export const projects: Project[] = [
     role: "Forward Deployed Engineer at Buckle Consult, 2026 (client work, private)",
   },
   {
+    slug: "agent-factory",
+    aliases: ["agent factory", "agentfactory", "agent build platform"],
+    title: "Agent Factory: AI Agent Build Platform",
+    blurb: "Team-built platform that turns a written request into a tested, deployable AI agent through six steps: spec, spec review, code, code review, packaging and a sandboxed smoke test.",
+    stack: ["Python", "FastAPI", "Celery", "Redis", "MongoDB", "React", "Vite", "OpenRouter", "Langfuse", "Docker", "AWS"],
+    metrics: [
+      "Audit traced 20 of 31 failed builds to their causes",
+      "Claude Sonnet 5 finished 7 of 7 builds, OpenAI Sol 1 of 10",
+      "$0.96 average build cost, traced per attempt",
+    ],
+    highlights: [
+      "Per-step model routing through OpenRouter, plus builds on users' own Claude or ChatGPT plans",
+      "One-click AWS EC2 deployment with Docker, and a three-phase React/Vite generation path",
+      "Audit fixes: a $10 per-build cap, customer keys out of saved build data (17.3 MiB → 382 bytes), checks for clashing packages, 1,800+ tests",
+    ],
+    categories: ["AI/LLM"],
+    repo: null,
+    demo: null,
+    role: "Forward Deployed Engineer at Buckle Consult, 2026 (team project, private)",
+  },
+  {
     slug: "garageiq",
     aliases: ["garage-iq", "garage iq", "garages", "garage marketplace", "garage intelligence"],
     title: "GarageIQ: AI Garage Discovery, UAE",

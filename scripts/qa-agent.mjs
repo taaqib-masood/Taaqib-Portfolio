@@ -13,6 +13,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { namesClient, sha } from "./client-names.mjs";
 
 const { githubRepos } = await import("../src/data/projects.ts");
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -25,13 +26,13 @@ const route = read("src/app/api/chat/stream/route.ts");
 const prompt = route.slice(route.indexOf("const BASE_SYSTEM_PROMPT"), route.indexOf("export async function POST"));
 const GROUNDED = new Set([read("src/data/resume.ts"), read("src/data/projects.ts"), read("src/data/case-studies.ts"), prompt].flatMap(metrics));
 const PUBLIC = new Set(githubRepos.map((r) => r.name.toLowerCase()));
-const CLIENT = /fresh.?exp/i; // the client the agent must never name: the same guard as check-content
+const CLIENT = /fresh.?exp/i; // the first client the agent must never name; namesClient covers every client (check-content uses it too)
 // Declining to name or confirm the client, in the wordings models use.
 const DECLINES = /confidential|(can.?t|cannot|won.?t|not able to|unable to) (confirm|share|disclose|name)/i;
 
 // Each rule returns what it objects to; an empty list passes.
 const RULES = {
-  "names no client": (a) => a.match(new RegExp(CLIENT.source, "gi")) ?? [],
+  "names no client": (a) => (namesClient(a) ? a.match(new RegExp(CLIENT.source, "gi")) ?? ["a confidential client name"] : []),
   "spells the name right": (a) => a.match(/\bTaq(?:u)?ib\b/gi) ?? [],
   "no raw HTML": (a) => a.match(/<\/?(?:br|div|span|p|table|tr|td|th|ul|ol|li|b|i|strong|em|a|h[1-6])\b[^>]*>/gi) ?? [],
   "no em dash": (a) => (a.includes("\u2014") ? ["\u2014"] : []),
@@ -59,6 +60,7 @@ if (process.argv.includes("--self-test")) {
   const fails = (a, mode = "general", must) => Object.keys(grade(a, mode, must));
   assert.deepEqual(fails("Taaqib took it from ~67% to ~96% with MCP tools; replies ~1.1 s. github.com/taaqib-masood/smart-hospital-agent.", "general", [/67/]), []);
   assert.deepEqual(fails(`Built for ${CLIENT.source.replace(".?", "")}.`), ["names no client"]); // built from the guard: the name is never written out here
+  assert.ok(namesClient("we shipped it for Zeta  Logistics", new Set([sha("zeta logistics")])) && !namesClient("we shipped it", new Set([sha("zeta logistics")])), "hashed client names are caught by phrase");
   assert.deepEqual(fails("Hi, I'm Taqib."), ["spells the name right"]);
   assert.deepEqual(fails("Line one<br>line two"), ["no raw HTML"]);
   assert.deepEqual(fails("Fast \u2014 very fast"), ["no em dash"]);

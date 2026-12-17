@@ -100,6 +100,15 @@ Facebook and Instagram comment agent rebuilt so each comment runs exactly one sp
 </details>
 
 <details>
+<summary><strong>Agent Factory</strong>: AI agent build platform · Buckle Consult (team project)</summary>
+
+Team-built platform that turns a written request into a deployable AI agent in six steps: spec, spec review, code, code review, packaging and a sandboxed smoke test. My parts: OpenRouter routing per step, per-attempt cost tracing in Langfuse ($0.96 average build), one-click AWS deployment with Docker, and an audit that traced 20 of 31 failed builds to their causes.
+
+[Case study →](https://taaqib-portfolio.vercel.app/projects/agent-factory)
+
+</details>
+
+<details>
 <summary><strong>Intent-Routed Voice Agent</strong>: cheapest path per request · Buckle Consult</summary>
 
 LiveKit voice agent with a Python router that sends each request to read-only tools, read/write tools, RAG or full reasoning. Early tests: fewer hallucinations at comparable speed and cost. STT chosen by a WER benchmark on 117 Indian-English speakers.

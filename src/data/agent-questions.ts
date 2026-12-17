@@ -57,6 +57,11 @@ export const FOLLOW_UPS = {
     { en: "How did you calibrate MediaPipe solvePnP gaze tracking?", ar: "كيف عايرت تتبع النظر باستخدام MediaPipe وsolvePnP؟", project: LTTS },
     { en: "Tell me about false positives in the proctoring engine", ar: "حدثني عن الإنذارات الكاذبة في محرك المراقبة", project: LTTS },
   ],
+  agentFactory: [
+    { en: "How did you trace 20 of 31 failed builds to their causes?", ar: "كيف حدّدت أسباب 20 من 31 عملية بناء فاشلة؟", project: "agent-factory" },
+    { en: "How does per-attempt cost tracing work in Langfuse?", ar: "كيف يعمل تتبّع التكلفة لكل محاولة في Langfuse؟", project: "agent-factory" },
+    { en: "How do you keep AI-written code away from your API keys?", ar: "كيف تُبقي الكود الذي يكتبه الذكاء الاصطناعي بعيداً عن مفاتيح API؟", project: "agent-factory" },
+  ],
   mcp: [
     { en: "How did the MCP pipeline verify Jira acceptance criteria?", ar: "كيف تحقق مسار MCP من معايير القبول في Jira؟", project: "mcp-code-review-pipeline" },
     { en: "What critical vulnerabilities did Claude 3.5 catch?", ar: "ما الثغرات الحرجة التي اكتشفها Claude 3.5؟", project: "mcp-code-review-pipeline" },

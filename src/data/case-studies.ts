@@ -53,6 +53,25 @@ export const caseStudies: Record<string, CaseStudy> = {
       "Debugged against a local MongoDB clone and compared production and development prompts to catch configuration drift without touching live data.",
     ],
   },
+  "agent-factory": {
+    plain: "A platform where a team describes the AI agent it needs in writing, and the system plans, writes, checks, packages and deploys it.",
+    problem: "Building an AI agent from a written request takes many dependent steps: pin down what to build, write a multi-file app, check that its files and packages fit together, then package and deploy it. Of 51 builds that finished between August and October, only 20 completed, and failed builds could retry with no spending limit.",
+    built: "With the team, I worked on a six-step pipeline (spec, spec review, code, code review, packaging, sandboxed smoke test) on FastAPI, Celery, Redis and MongoDB, with a React/Vite workspace. My parts: OpenRouter routing for each step, per-attempt cost tracing in Langfuse, one-click AWS deployment with Docker, a three-phase React/Vite generation path, builds on users' own Claude or ChatGPT plans, and an audit of the whole pipeline.",
+    result: "The audit traced 20 of the 31 failures to one model trial and two known bugs. Evals showed Claude Sonnet 5 finishing 7 of 7 builds against OpenAI Sol's 1 of 10, and cost tracing put the average build at $0.96. My audit fixes add a $10 per-build cap, keep customer keys out of saved build data (17.3 MiB → 382 bytes) and come with 1,800+ tests.",
+    architecture: [
+      { stage: "React/Vite workspace", detail: "request and build dashboard" },
+      { stage: "FastAPI", detail: "builds, models and credentials" },
+      { stage: "Celery + Redis", detail: "background build workers" },
+      { stage: "Six-step pipeline", detail: "a model per step via OpenRouter" },
+      { stage: "Docker sandbox", detail: "no network, smoke test" },
+      { stage: "AWS EC2", detail: "one-click deploy with Docker" },
+    ],
+    decisions: [
+      "A model per step, so spend goes where it matters.",
+      "Cost recorded per attempt, so a retry loop shows in Langfuse before it shows on the bill.",
+      "AI-written code is untrusted: it runs in a no-network Docker sandbox and never sees the platform's keys.",
+    ],
+  },
   "voice-router": {
     plain: "A voice assistant that answers \"what time is breakfast?\" straight away and saves the heavy thinking for requests that need it.",
     problem: "A typical voice agent pushes every utterance, from \"what time is breakfast?\" to \"compare these two packages\", through the same LLM. That spends latency and money on simple requests and gives the model more room to hallucinate.",

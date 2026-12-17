@@ -92,6 +92,7 @@ const MARKDOWN: Components = {
 // Heuristic to generate contextual follow-ups after an assistant message (both languages, src/data/agent-questions.ts)
 function getContextualFollowUps(text: string, currentMode: InterviewMode): KnownQuestion[] {
   const lower = text.toLowerCase();
+  if (/agent factory|six-step pipeline|per-attempt cost/.test(lower)) return FOLLOW_UPS.agentFactory;
   if (/order agent|purchase order|rapidfuzz|catalogue/.test(lower)) return FOLLOW_UPS.orderAgent;
   if (/classify-first|langgraph|crewai|mis-rout|instagram|facebook/.test(lower)) return FOLLOW_UPS.commentRouter;
   if (/voice agent|cartesia|word error|\bwer\b/.test(lower)) return FOLLOW_UPS.voice;
