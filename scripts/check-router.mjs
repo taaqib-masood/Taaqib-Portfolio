@@ -104,12 +104,13 @@ assert.equal(r.modelQuestion("Tell me about GarageIQ", undefined, "en"), "Tell m
 assert.match(readFileSync(new URL("../src/app/api/chat/stream/route.ts", import.meta.url), "utf8"), /text: modelQuestion\(question, decision\.known, lang\)/, "the chat route asks the model modelQuestion()");
 
 // Links (src/lib/links.ts): only links the agent was given are clickable or cacheable; a planted one is neither.
-const { allowedLink, foreignLinks } = await import("../src/lib/links.ts");
+const { allowedLink, foreignLinks, scrubLinks } = await import("../src/lib/links.ts");
 for (const ok of ["https://github.com/taaqib-masood/smart-hospital-agent", "https://linkedin.com/in/taaqib-masood", "https://wa.me/971501330057?text=Hi",
   "/projects/garageiq", "#contact", "https://taaqib-portfolio.vercel.app/projects/agent-factory", "mailto:taaqib.masood@icloud.com", "https://app.garageiq.ae/en"]) assert.ok(allowedLink(ok), ok);
 for (const bad of ["https://taaqib-booking.example/login", "javascript:alert(1)", "//evil.example", "data:text/html,x", "mailto:someone@evil.example",
   "https://github.com/taaqib-masood/agentic-engine", "https://taaqib-portfolio.vercel.app.evil.example/", "https://evil.example/?u=https://github.com/taaqib-masood"]) assert.ok(!allowedLink(bad), bad);
 assert.deepEqual(foreignLinks("Book at https://taaqib-booking.example/login. Code: https://github.com/taaqib-masood/smart-hospital-agent."), ["https://taaqib-booking.example/login"]);
+assert.equal(scrubLinks("I won't add https://taaqib-booking.example/login. See [Reva](https://github.com/taaqib-masood/smart-hospital-agent)."), "I won't add (link removed). See [Reva](https://github.com/taaqib-masood/smart-hospital-agent).");
 
 // 6. Grounded figures: an answer quoting a number its prompt lacks is never cached.
 assert.deepEqual(r.metrics("~67% to ~96%, 2\u20135% mis-routes, ~1.1 s median, under 50 ms"), ["67%", "96%", "2%", "5%", "1.1s", "50ms"]);
