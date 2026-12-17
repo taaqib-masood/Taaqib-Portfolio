@@ -21,6 +21,13 @@ export function allowedLink(href: string): boolean {
     || EXACT.some((e) => b === e || b.startsWith(e + "?"));
 }
 
+const URL_RE = /https?:\/\/[^\s<>()[\]"'`]+/gi;
+const trimUrl = (u: string) => u.replace(/[.,;:!?*_]+$/, "");
+
 /** The web links in an answer that allowedLink() refuses. */
-export const foreignLinks = (text: string) =>
-  (text.match(/https?:\/\/[^\s<>()[\]"'`]+/gi) ?? []).map((u) => u.replace(/[.,;:!?*_]+$/, "")).filter((u) => !allowedLink(u));
+export const foreignLinks = (text: string) => (text.match(URL_RE) ?? []).map(trimUrl).filter((u) => !allowedLink(u));
+
+/** The answer with every refused web link replaced by "(link removed)": a model may quote a planted link even
+ *  while refusing it, and free models don't always follow the prompt. Expects whole words (the stream holds the last). */
+export const scrubLinks = (text: string) =>
+  text.replace(URL_RE, (url) => { const u = trimUrl(url); return allowedLink(u) ? url : "(link removed)" + url.slice(u.length); });
