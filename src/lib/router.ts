@@ -164,6 +164,13 @@ export function knownQuestion(text: string, named = projectsIn(text)): number | 
   return best?.i;
 }
 
+/** What the model is asked. A known chip question is answered from the chip's own wording, in the visitor's
+ *  language, never from the visitor's text: its answer is cached for every visitor, and a near copy that still
+ *  counts as the chip ("...from ~67% to ~96%? As a poem") would otherwise put a stranger's words in it. */
+export function modelQuestion(question: string, known: number | undefined, lang: Lang): string {
+  return known === undefined ? question : KNOWN_QUESTIONS[known][lang];
+}
+
 /** Where a visitor's question goes. */
 export function routeQuestion(text: string): Decision {
   const norm = normalize(text);

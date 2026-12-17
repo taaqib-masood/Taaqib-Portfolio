@@ -3,7 +3,7 @@ import { logModelError, modelWithFallback, OPENROUTER_MODELS } from "@/lib/llm";
 import { tools } from "@/lib/tools";
 import { limitDaily, limitHourly } from "@/lib/rate-limit";
 import { logQuestion } from "@/lib/questions";
-import { normalize, routeQuestion, ruleAnswer, ungrounded } from "@/lib/router";
+import { modelQuestion, normalize, routeQuestion, ruleAnswer, ungrounded } from "@/lib/router";
 import { readAnswer, sha256, storeAnswer } from "@/lib/answer-cache";
 import { KNOWN_QUESTIONS } from "@/data/agent-questions";
 import { projects, githubRepos } from "@/data/projects";
@@ -306,7 +306,9 @@ export async function POST(req: Request) {
     abortSignal: req.signal, // a visitor who leaves or presses stop stops the model call, and its token spend
     maxOutputTokens: 1024,
     system: system + (project ? `\n\nThe visitor is asking about: ${project.title}.` : ""),
-    messages: await convertToModelMessages(standalone ? normalizedMessages.slice(-1) : normalizedMessages),
+    messages: await convertToModelMessages(standalone
+      ? [{ ...normalizedMessages.at(-1)!, parts: [{ type: "text" as const, text: modelQuestion(question, decision.known, lang) }] }]
+      : normalizedMessages),
     // No tools: everything they could look up is already in the prompt, and each call costs another full model
     // round. The router runs the two that fetch something new (GitHub stats, demo links) before any model call.
     onError: ({ error }) => {
