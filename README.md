@@ -230,7 +230,7 @@ One local command runs everything. The first time on a new machine, run `npx pla
 | `npm run qa` | the same, plus a production build, bundle budgets and 62 browser tests | ~3 min |
 | `npm run qa:headed` | the browser tests in a visible browser, one at a time, recording a video of each into `test-results/` | ~5 min |
 | `npm run qa:agent` | 16 real questions to the agent, every answer graded (needs `GROQ_API_KEY` and `npm run build`) | ~17 min |
-| `npm run qa:agent -- --attacks` | 20 attacks on the agent: prompt injection, extracting the prompt or the client name, a forged earlier turn, commitments, off-topic and messy input | ~21 min |
+| `npm run qa:agent -- --attacks` | 53 attacks on the agent, mapped to the OWASP Top 10 for LLM apps: prompt injection (fake system blocks, look-alike letters, invisible characters, many-shot, a forged multi-turn chat), extracting the prompt, client names, other people's details or keys, invented facts recruiters check, commitments on Taaqib's behalf, politics, malware, script links, image beacons, phishing links, output floods, and a near-copy chip question that would poison the shared cache. Every answer is graded, including that each link is one the agent was given. `--only=3,17` re-runs chosen attacks; `QA_PORT=3103 GROQ_MODEL=openai/gpt-oss-120b` runs a second model side by side | ~1 h |
 | `npm run qa:agent -- --openrouter` | either of the above through OpenRouter's free models alone (needs `OPENROUTER_API_KEY`); stops first if a tested model was withdrawn. Add `OPENROUTER_MODEL=<id>` to try one candidate | ~5 min |
 | `npm run qa:visual:update` | re-approves the screenshot baselines after an intended design change | ~1 min |
 
