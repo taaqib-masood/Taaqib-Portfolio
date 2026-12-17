@@ -83,6 +83,7 @@ const { supported, inView, animate } = useWebGLGate(globeRef, GLOBE_MEDIA);
             <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-1.5 border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">
               LinkedIn <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
             </a>
+            <a href="/taaqib-masood-cv.pdf" download className="inline-flex min-h-12 items-center justify-center border border-border bg-surface px-4 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground hover:text-background transition-colors">{t("Download CV")}</a>
           </div>
         </div>
 

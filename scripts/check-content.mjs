@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { ar } from "../src/data/ar.ts";
 import * as resume from "../src/data/resume.ts";
 import path from "node:path";
+import { namesClient } from "./client-names.mjs";
 
 for (const p of projects) {
   const c = caseStudies[p.slug];
@@ -31,8 +32,7 @@ const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isD
 const dashes = walk("src").filter((f) => /\.(tsx?|css)$/.test(f)).flatMap((f) =>
   readFileSync(f, "utf8").split("\n").map((line, i) => [f, i + 1, line]).filter(([, , line]) => line.includes("\u2014") && !line.includes("Never use em dashes")));
 assert.deepEqual(dashes.map(([f, n]) => `${f}:${n}`), [], "no em dashes in the site");
-// Client names are confidential: none may appear in the site source or the README.
-const clients = /fresh.?exp/i;
-const leaks = [...walk("src"), "README.md"].filter((f) => clients.test(readFileSync(f, "utf8")));
+// Client names are confidential: none may appear in the site source or the README (scripts/client-names.mjs).
+const leaks = [...walk("src"), "README.md"].filter((f) => namesClient(readFileSync(f, "utf8")));
 assert.deepEqual(leaks, [], "no client names in src/ or README.md");
 console.log(`PASS: Arabic covers all ${new Set(strings).size} data strings; no em dashes; no client names; ${projects.length} projects each have a complete case study; no private repo content`);
