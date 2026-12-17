@@ -149,6 +149,7 @@ export const ar: Record<string, string> = {
   "Interview my AI instead": "قابِل وكيلي الذكي بدلاً مني",
   "Live agent · answers as me, 24/7": "وكيل مباشر · يجيب نيابةً عني على مدار الساعة",
   "Download CV": "تنزيل السيرة الذاتية",
+  "Download CV (PDF)": "تنزيل السيرة الذاتية (PDF)",
   "Role": "الدور",
   "Based": "مكان الإقامة",
   "Dubai, UAE": "دبي، الإمارات",
