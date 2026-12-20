@@ -30,7 +30,7 @@ const PLACES = [
   { id: "dxb", lat: DUBAI.lat, lon: DUBAI.lon, name: "Dubai, UAE", dx: 0, dy: 12,
     lines: ["Forward Deployed Engineer · Buckle Consult · Jul 2026–now", "UAE resident, no sponsorship needed", "GEMS Our Own Indian School · 2020–2022"], link: { label: "Experience", href: "#experience" } },
   { id: "vit", lat: 12.92, lon: 79.13, name: "Vellore, India", dx: 0, dy: 10,
-    lines: ["B.Tech Computer Science, Bioinformatics", "VIT University · 2022–2026 · CGPA 7.1"], link: { label: "Education", href: "#experience" } },
+    lines: ["B.Tech Computer Science, Bioinformatics", "VIT University · 2022–2026"], link: { label: "Education", href: "#experience" } },
   { id: "maa", lat: 13.08, lon: 80.27, name: "Chennai, India", dx: 0, dy: -8,
     lines: ["Full Stack Developer Intern", "L&T Technology Services · Feb–Jun 2026", "Proctoring portal, LIPM, MCP code reviewer"], link: { label: "Experience", href: "#experience" } },
 ] as const;
