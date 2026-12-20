@@ -49,7 +49,7 @@ export const education = [
   {
     institution: "Vellore Institute of Technology (VIT)",
     degree: "B.Tech Computer Science and Engineering, Specialization in Bioinformatics",
-    detail: "CGPA: 7.1 · 2022 – 2026 · Vellore, Tamil Nadu, India"
+    detail: "2022 – 2026 · Vellore, Tamil Nadu, India"
   },
   {
     institution: "GEMS Our Own Indian School",
